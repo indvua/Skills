@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
-  CheckCircle2,
-  Flame,
-  LogOut,
+  ArrowLeft,
   Pause,
   Play,
   RotateCcw,
-  Timer,
   Volume2,
   VolumeX,
-  XCircle,
 } from 'lucide-react';
 import { audioEngine } from './audioEngine';
 import {
@@ -71,13 +66,14 @@ export function DrillWrapper({
     (finalResults: DrillResult[], finalBestStreak: number) => {
       if (summarySavedRef.current) return;
       summarySavedRef.current = true;
-      audioEngine.stopTone();
+      audioEngine.endKeyPress();
       audioEngine.playFeedback('complete');
 
       const total = finalResults.length;
       const correct = finalResults.filter((r) => r.correct).length;
       const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
-      const xpEarned = correct * 15 + finalBestStreak * 5 + (acc >= 85 && total >= 5 ? 25 : 0);
+      const xpEarned =
+        correct * 15 + finalBestStreak * 5 + (acc >= 85 && total >= 5 ? 25 : 0);
 
       const sessionSummary: DrillSessionSummary = {
         skillId: skill.id,
@@ -97,7 +93,6 @@ export function DrillWrapper({
     [durationSeconds, skill.id]
   );
 
-  // 60-second countdown loop
   useEffect(() => {
     if (isPaused || summary !== null) return;
 
@@ -117,17 +112,15 @@ export function DrillWrapper({
     return () => window.clearInterval(interval);
   }, [isPaused, summary]);
 
-  // Finalize when countdown hits zero
   useEffect(() => {
     if (timeRemaining === 0 && summary === null) {
       finalizeSession(results, bestStreak);
     }
   }, [timeRemaining, summary, results, bestStreak, finalizeSession]);
 
-  // Cleanup active oscillator if user navigates away
   useEffect(() => {
     return () => {
-      audioEngine.stopTone();
+      audioEngine.endKeyPress();
     };
   }, []);
 
@@ -191,270 +184,265 @@ export function DrillWrapper({
 
   if (summary) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl backdrop-blur">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-              <Award className="h-6 w-6" />
-            </div>
+      <div className="flex h-full items-center justify-center p-4">
+        <div className="hw-panel w-full max-w-2xl p-5">
+          <div className="flex items-center justify-between border-b border-[#262626] pb-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Side-Quest Complete
-              </p>
-              <h2 className="text-xl font-bold text-slate-100">{skill.title}</h2>
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#888888]">
+                [{skill.code}] DRILL COMPLETE
+              </div>
+              <h2 className="mt-0.5 text-lg font-bold text-[#F5F5F5]">
+                {skill.title}
+              </h2>
+            </div>
+            <div className="border border-[#FF5500] bg-[#FF5500] px-2.5 py-1 font-mono text-xs font-bold text-black rounded-[2px]">
+              +{summary.xpEarned} XP
             </div>
           </div>
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm font-semibold text-emerald-300">
-            +{summary.xpEarned} XP
-          </span>
-        </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-center">
-            <p className="text-xs uppercase tracking-wider text-slate-400">Accuracy</p>
-            <p className="mt-1 text-2xl font-bold text-cyan-300">{summary.accuracy}%</p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {summary.correctAttempts}/{summary.totalAttempts} hits
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-center">
-            <p className="text-xs uppercase tracking-wider text-slate-400">Best Streak</p>
-            <p className="mt-1 text-2xl font-bold text-amber-300">{summary.bestStreak}</p>
-            <p className="mt-0.5 text-xs text-slate-500">combo chain</p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-center">
-            <p className="text-xs uppercase tracking-wider text-slate-400">FSRS Updates</p>
-            <p className="mt-1 text-2xl font-bold text-violet-300">
-              {summary.totalAttempts}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">cards scheduled</p>
-          </div>
-        </div>
-
-        {summary.results.length > 0 && (
-          <div className="mt-6">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Recent Drill Log
-            </h3>
-            <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto pr-1">
-              {summary.results
-                .slice(-8)
-                .reverse()
-                .map((item, idx) => (
-                  <div
-                    key={`${item.timestamp}-${idx}`}
-                    className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2 text-sm"
-                  >
-                    <div className="flex items-center gap-2">
-                      {item.correct ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-rose-400" />
-                      )}
-                      <span className="font-mono text-slate-200">{item.prompt}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-slate-400">
-                      <span>
-                        Ans: <strong className="text-slate-200">{item.actual}</strong>
-                        {!item.correct && (
-                          <span className="ml-1 text-emerald-400">
-                            (expected {item.expected})
-                          </span>
-                        )}
-                      </span>
-                      <span className="font-mono text-slate-500">
-                        {(item.responseTimeMs / 1000).toFixed(1)}s
-                      </span>
-                    </div>
-                  </div>
-                ))}
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="hw-well p-3">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#888888]">
+                ACCURACY
+              </div>
+              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#FF5500]">
+                {summary.accuracy}%
+              </div>
+              <div className="font-mono text-[11px] text-[#888888]">
+                {summary.correctAttempts}/{summary.totalAttempts} HITS
+              </div>
+            </div>
+            <div className="hw-well p-3">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#888888]">
+                BEST STREAK
+              </div>
+              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F5F5F5]">
+                {summary.bestStreak}
+              </div>
+              <div className="font-mono text-[11px] text-[#888888]">CHAIN</div>
+            </div>
+            <div className="hw-well p-3">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#888888]">
+                FSRS UPDATES
+              </div>
+              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#F5F5F5]">
+                {summary.totalAttempts}
+              </div>
+              <div className="font-mono text-[11px] text-[#888888]">CARDS</div>
             </div>
           </div>
-        )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onExit}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
-          >
-            <LogOut className="h-4 w-4" />
-            Skill Tree
-          </button>
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400"
-          >
-            <RotateCcw className="h-4 w-4" />
-            Run Another 60s
-          </button>
+          {summary.results.length > 0 && (
+            <div className="mt-4">
+              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#888888]">
+                LOG // LAST {Math.min(6, summary.results.length)} ENTRIES
+              </div>
+              <div className="max-h-40 space-y-1 overflow-y-auto">
+                {summary.results
+                  .slice(-6)
+                  .reverse()
+                  .map((item, idx) => (
+                    <div
+                      key={`${item.timestamp}-${idx}`}
+                      className="hw-well flex items-center justify-between px-3 py-1.5 font-mono text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={
+                            item.correct ? 'text-[#F5F5F5]' : 'text-[#FF5500]'
+                          }
+                        >
+                          {item.correct ? '[OK]' : '[ERR]'}
+                        </span>
+                        <span className="text-[#F5F5F5]">{item.prompt}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[#888888] tabular-nums">
+                        <span>
+                          {item.actual}
+                          {!item.correct && (
+                            <span className="ml-1 text-[#FF5500]">
+                              (exp {item.expected})
+                            </span>
+                          )}
+                        </span>
+                        <span>{(item.responseTimeMs / 1000).toFixed(1)}s</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onExit}
+              className="hw-keycap-secondary px-4 py-2 text-xs"
+            >
+              [ BRIEFING ]
+            </button>
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="hw-keycap-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              RUN AGAIN 60S
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      {/* Shared HUD Bar */}
-      <header className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-lg backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex h-full flex-col">
+      {/* Compact 48px Field-Manual HUD Bar */}
+      <header className="border-b border-[#262626] bg-[#141414]">
+        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => {
-                audioEngine.stopTone();
+                audioEngine.endKeyPress();
                 onExit();
               }}
-              aria-label="Exit drill"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+              className="hw-keycap-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Exit
+              <ArrowLeft className="h-3 w-3" />
+              EXIT
             </button>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                {skill.category} Drill
-              </p>
-              <h2 className="text-base font-bold text-slate-100">{skill.title}</h2>
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="font-mono text-xs text-[#FF5500]">
+                [{skill.code}]
+              </span>
+              <span className="text-sm font-semibold text-[#F5F5F5]">
+                {skill.title}
+              </span>
             </div>
           </div>
 
-          {/* Center HUD Metrics */}
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-4 sm:gap-6">
-            {/* 60s Timer */}
-            <div className="flex items-center gap-2">
-              <Timer
-                className={`h-4 w-4 ${
-                  isUrgent ? 'animate-pulse text-rose-400' : 'text-cyan-400'
-                }`}
-              />
+          {/* Center Telemetry */}
+          <div className="flex items-center gap-4 font-mono text-xs tabular-nums sm:gap-6">
+            <div>
+              <span className="text-[#888888]">T-</span>
               <span
-                className={`font-mono text-xl font-bold tabular-nums ${
-                  isUrgent ? 'text-rose-400' : 'text-slate-100'
+                className={`text-sm font-bold ${
+                  isUrgent ? 'text-[#FF5500]' : 'text-[#F5F5F5]'
                 }`}
               >
                 {String(timeRemaining).padStart(2, '0')}s
               </span>
             </div>
 
-            {/* Accuracy Bar */}
-            <div className="min-w-[140px] flex-1 max-w-[200px]">
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Accuracy</span>
-                <span className="font-mono font-semibold text-emerald-300">
-                  {accuracy}% ({correctAttempts}/{totalAttempts})
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="flex items-center gap-2">
+              <span className="hidden text-[#888888] sm:inline">ACC</span>
+              <div className="h-[3px] w-16 bg-[#262626] sm:w-24">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300"
+                  className="h-full bg-[#FF5500] transition-all duration-200"
                   style={{ width: `${accuracy}%` }}
                 />
               </div>
+              <span className="text-[#F5F5F5]">
+                {accuracy}% ({correctAttempts}/{totalAttempts})
+              </span>
             </div>
 
-            {/* Streak */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5">
-              <Flame
-                className={`h-4 w-4 ${
-                  streak > 0 ? 'text-amber-400' : 'text-slate-500'
-                }`}
-              />
-              <span className="font-mono text-sm font-bold text-amber-200">
-                {streak}
-              </span>
-              <span className="text-[11px] text-amber-300/70">streak</span>
+            <div>
+              <span className="text-[#888888]">STRK </span>
+              <span className="font-bold text-[#FF5500]">{streak}</span>
             </div>
           </div>
 
-          {/* Controls */}
-          <div className="flex items-center gap-2">
+          {/* Right Hardware Controls */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleToggleMute}
               aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-              className="rounded-xl border border-slate-700/80 bg-slate-800/70 p-2 text-slate-300 transition hover:text-white"
+              className="hw-keycap-secondary p-1.5"
             >
               {isMuted ? (
-                <VolumeX className="h-4 w-4 text-rose-400" />
+                <VolumeX className="h-3.5 w-3.5 text-[#FF5500]" />
               ) : (
-                <Volume2 className="h-4 w-4 text-cyan-300" />
+                <Volume2 className="h-3.5 w-3.5 text-[#F5F5F5]" />
               )}
             </button>
             <button
               type="button"
               onClick={() => {
-                if (!isPaused) audioEngine.stopTone();
+                if (!isPaused) audioEngine.endKeyPress();
                 setIsPaused((prev) => !prev);
               }}
               aria-label={isPaused ? 'Resume drill' : 'Pause drill'}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+              className="hw-keycap-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
             >
               {isPaused ? (
                 <>
-                  <Play className="h-3.5 w-3.5 text-emerald-400" />
-                  Resume
+                  <Play className="h-3 w-3 text-[#FF5500]" />
+                  RESUME
                 </>
               ) : (
                 <>
-                  <Pause className="h-3.5 w-3.5 text-amber-300" />
-                  Pause
+                  <Pause className="h-3 w-3" />
+                  PAUSE
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Thin Timer Progress Bar */}
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+        {/* 3px Timer Track */}
+        <div className="h-[3px] w-full bg-[#262626]">
           <div
-            className={`h-full transition-all duration-1000 ease-linear ${
-              isUrgent ? 'bg-rose-500' : 'bg-cyan-400'
-            }`}
+            className="h-full bg-[#FF5500] transition-all duration-1000 ease-linear"
             style={{ width: `${timerPercent}%` }}
           />
         </div>
       </header>
 
-      {/* Active Skill Stage */}
-      <div className="relative rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl">
-        <DrillComponent
-          isPaused={isPaused}
-          timeRemaining={timeRemaining}
-          streak={streak}
-          scheduledItems={scheduledItems}
-          nextDueItem={nextDueItem}
-          onRecordResult={handleRecordResult}
-        />
+      {/* Active Stage */}
+      <main className="relative flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="hw-panel mx-auto max-w-4xl p-5">
+          <DrillComponent
+            isPaused={isPaused}
+            timeRemaining={timeRemaining}
+            streak={streak}
+            scheduledItems={scheduledItems}
+            nextDueItem={nextDueItem}
+            onRecordResult={handleRecordResult}
+          />
+        </div>
 
         {isPaused && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-2xl bg-slate-950/90 backdrop-blur-md">
-            <Pause className="h-10 w-10 text-amber-400" />
-            <h3 className="mt-3 text-xl font-bold text-slate-100">Drill Paused</h3>
-            <p className="mt-1 text-sm text-slate-400">
-              {timeRemaining}s remaining on the clock
-            </p>
-            <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsPaused(false)}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-              >
-                <Play className="h-4 w-4" />
-                Resume Drill
-              </button>
-              <button
-                type="button"
-                onClick={() => finalizeSession(results, bestStreak)}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
-              >
-                Finish Early
-              </button>
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0B0B0B]/95 p-4">
+            <div className="hw-panel w-full max-w-sm p-6 text-center">
+              <div className="font-mono text-xs uppercase tracking-wider text-[#FF5500]">
+                [ PAUSED ]
+              </div>
+              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#F5F5F5]">
+                {timeRemaining}s REMAINING
+              </div>
+              <div className="mt-5 flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPaused(false)}
+                  className="hw-keycap-primary px-4 py-2 text-xs"
+                >
+                  RESUME
+                </button>
+                <button
+                  type="button"
+                  onClick={() => finalizeSession(results, bestStreak)}
+                  className="hw-keycap-secondary px-4 py-2 text-xs"
+                >
+                  FINISH EARLY
+                </button>
+              </div>
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

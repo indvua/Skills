@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Radio, ShieldCheck } from 'lucide-react';
 import { audioEngine } from '../../core/audioEngine';
-import type { SkillDrillProps } from '../../core/types';
+import type { SkillBriefingProps, SkillDrillProps } from '../../core/types';
 import {
   charFromNatoItemId,
   generateCallsign,
@@ -10,43 +9,97 @@ import {
   NATO_BY_CHAR,
 } from './natoData';
 
-export function NatoBriefingInteractive() {
-  const [selected, setSelected] = useState(NATO_ALPHABET[0]);
+export function NatoBriefing({ onStartDrill }: SkillBriefingProps) {
+  const [plate, setPlate] = useState('K7B4');
+  const [selected, setSelected] = useState(NATO_BY_CHAR['K']);
+
+  const calloutTokens = useMemo(
+    () =>
+      plate
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .split('')
+        .map((c) => NATO_BY_CHAR[c]?.word ?? c),
+    [plate]
+  );
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-slate-900 px-4 py-3">
-        <div>
-          <span className="font-mono text-2xl font-black text-emerald-300">
-            {selected.char}
-          </span>
-          <span className="ml-3 text-lg font-bold text-slate-100">
-            {selected.word}
-          </span>
+    <div className="flex h-full flex-col justify-between gap-4">
+      {/* Live Callsign Translator */}
+      <div className="hw-well flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            maxLength={6}
+            value={plate}
+            onChange={(e) => setPlate(e.target.value.toUpperCase())}
+            aria-label="Test callsign"
+            className="w-28 rounded-[2px] border border-[#262626] bg-[#141414] px-3 py-1.5 text-center font-mono text-lg font-bold tracking-widest text-[#FF5500] outline-none focus:border-[#FF5500]"
+          />
+          <div className="font-mono text-xs text-[#F5F5F5]">
+            {calloutTokens.join(' · ') || 'ENTER PLATE'}
+          </div>
         </div>
-        <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-300">
-          /{selected.pronunciation}/
-        </span>
-      </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {NATO_ALPHABET.slice(0, 14).map((entry) => (
+        <div className="flex items-center gap-2">
           <button
-            key={entry.char}
             type="button"
             onClick={() => {
-              audioEngine.playNoise({ durationMs: 45, filterFreq: 1600, gain: 0.05 });
-              setSelected(entry);
+              audioEngine.playNoise({ durationMs: 40, filterFreq: 1600, gain: 0.05 });
+              setPlate(generateCallsign());
             }}
-            className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-bold transition ${
-              selected.char === entry.char
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
-            }`}
+            className="hw-keycap-secondary px-3 py-1.5 text-[11px]"
           >
-            {entry.char}
+            [ RANDOM PLATE ]
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={onStartDrill}
+            className="hw-keycap-primary px-3 py-1.5 text-[11px]"
+          >
+            [ 60S DRILL ]
+          </button>
+        </div>
+      </div>
+
+      {/* Selected Phonetic Inspector + 36-Key Matrix */}
+      <div className="space-y-3">
+        <div className="hw-well flex items-center justify-between px-4 py-2.5">
+          <div className="font-mono text-sm">
+            <span className="font-bold text-[#FF5500]">{selected.char}</span>
+            <span className="mx-2 text-[#888888]">→</span>
+            <span className="font-bold uppercase text-[#F5F5F5]">
+              {selected.word}
+            </span>
+          </div>
+          <span className="font-mono text-xs text-[#888888]">
+            /{selected.pronunciation}/
+          </span>
+        </div>
+
+        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9">
+          {NATO_ALPHABET.map((entry) => (
+            <button
+              key={entry.char}
+              type="button"
+              onClick={() => {
+                audioEngine.playNoise({ durationMs: 35, filterFreq: 1600, gain: 0.04 });
+                setSelected(entry);
+              }}
+              className={`rounded-[2px] border py-1.5 font-mono text-xs font-bold transition active:translate-y-[1px] ${
+                selected.char === entry.char
+                  ? 'border-[#FF5500] bg-[#FF5500] text-black'
+                  : 'border-[#262626] bg-[#0B0B0B] text-[#F5F5F5] hover:border-[#FF5500]'
+              }`}
+            >
+              {entry.char}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="border-t border-[#262626] pt-2.5 font-mono text-[11px] text-[#888888]">
+        RADIO DIGITS: 3=TREE · 4=FOW-ER · 5=FIFE · 9=NINER | SPELLING: A=ALFA · J=JULIETT
       </div>
     </div>
   );
@@ -118,7 +171,7 @@ export function NatoDrill({
       if (correct) {
         setFeedback({
           correct: true,
-          message: `${activeChar} → ${expectedEntry.word}!`,
+          message: `[HIT] ${activeChar} → ${expectedEntry.word.toUpperCase()}`,
         });
         if (cursorIndex + 1 >= plate.length) {
           advancePlate();
@@ -129,7 +182,7 @@ export function NatoDrill({
       } else {
         setFeedback({
           correct: false,
-          message: `${activeChar} is "${expectedEntry.word}", not "${chosenWord}"`,
+          message: `[MISS] ${activeChar} IS "${expectedEntry.word.toUpperCase()}", NOT "${chosenWord.toUpperCase()}"`,
         });
       }
     },
@@ -146,7 +199,6 @@ export function NatoDrill({
       const correct = cleaned === plate;
       const elapsed = Math.round(performance.now() - stepStartRef.current);
 
-      // Record FSRS review for the first character (or mismatched char)
       let mismatchChar = plate[0];
       for (let i = 0; i < plate.length; i += 1) {
         if (cleaned[i] !== plate[i]) {
@@ -170,8 +222,8 @@ export function NatoDrill({
       setFeedback({
         correct,
         message: correct
-          ? `Copy confirmed: ${plate}`
-          : `Expected ${plate}, copied ${cleaned}`,
+          ? `[HIT] COPY CONFIRMED: ${plate}`
+          : `[MISS] EXPECTED ${plate}, COPIED ${cleaned}`,
       });
 
       advancePlate();
@@ -193,22 +245,22 @@ export function NatoDrill({
   }, [choices, handleCalloutChoice, isPaused, mode]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-        <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262626] pb-3">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
               setMode('callout');
               setFeedback(null);
             }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={
               mode === 'callout'
-                ? 'bg-emerald-500/20 text-emerald-200'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+                ? 'hw-keycap-primary px-3 py-1.5 text-[11px]'
+                : 'hw-keycap-secondary px-3 py-1.5 text-[11px]'
+            }
           >
-            License Plate Callout
+            PLATE CALLOUT
           </button>
           <button
             type="button"
@@ -216,44 +268,41 @@ export function NatoDrill({
               setMode('decode');
               setFeedback(null);
             }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={
               mode === 'decode'
-                ? 'bg-emerald-500/20 text-emerald-200'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+                ? 'hw-keycap-primary px-3 py-1.5 text-[11px]'
+                : 'hw-keycap-secondary px-3 py-1.5 text-[11px]'
+            }
           >
-            Decode Radio Readback
+            DECODE READBACK
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-          <Radio className="h-3.5 w-3.5 text-emerald-400" />
-          Callsign Channel Active
-        </div>
+        <span className="font-mono text-[11px] uppercase text-[#888888]">
+          CH-04 ACTIVE
+        </span>
       </div>
 
       {mode === 'callout' ? (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="flex flex-col items-center text-center">
-            <p className="text-xs uppercase tracking-widest text-slate-400">
-              Call Out Highlighted Character
-            </p>
+            <div className="font-mono text-[10px] uppercase tracking-widest text-[#888888]">
+              CALL OUT HIGHLIGHTED CHARACTER
+            </div>
 
-            {/* Stylized License Plate / Tail Sign */}
-            <div className="mt-3 inline-flex items-center gap-2 rounded-2xl border-2 border-emerald-500/40 bg-slate-950 px-6 py-4 shadow-inner">
-              <ShieldCheck className="mr-1 h-5 w-5 text-emerald-400/70" />
+            <div className="hw-well mt-3 inline-flex items-center gap-2 px-5 py-4">
               {plate.split('').map((ch, idx) => {
                 const isCurrent = idx === cursorIndex;
                 const isDone = idx < cursorIndex;
                 return (
                   <span
                     key={`${plate}-${idx}`}
-                    className={`flex h-14 w-12 items-center justify-center rounded-xl font-mono text-3xl font-black transition ${
+                    className={`flex h-12 w-11 items-center justify-center rounded-[2px] border font-mono text-2xl font-bold ${
                       isCurrent
-                        ? 'scale-110 border-2 border-emerald-400 bg-emerald-500/20 text-emerald-200 shadow-lg shadow-emerald-500/20'
+                        ? 'border-[#FF5500] bg-[#FF5500] text-black'
                         : isDone
-                          ? 'border border-emerald-500/30 bg-emerald-500/5 text-emerald-400/70'
-                          : 'border border-slate-800 bg-slate-900 text-slate-400'
+                          ? 'border-[#262626] bg-[#141414] text-[#888888]'
+                          : 'border-[#262626] bg-[#0B0B0B] text-[#F5F5F5]'
                     }`}
                   >
                     {ch}
@@ -263,23 +312,23 @@ export function NatoDrill({
             </div>
           </div>
 
-          <div className="mx-auto grid max-w-xl grid-cols-2 gap-3">
+          <div className="mx-auto grid max-w-xl grid-cols-2 gap-2.5">
             {choices.map((entry, idx) => (
               <button
                 key={entry.char}
                 type="button"
                 onClick={() => handleCalloutChoice(entry.word)}
-                className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-left transition hover:border-emerald-400 hover:bg-emerald-500/10"
+                className="hw-keycap-secondary flex items-center justify-between px-4 py-3 text-left"
               >
                 <div>
-                  <div className="text-base font-bold text-slate-100">
-                    {entry.word}
+                  <div className="text-sm font-bold text-[#F5F5F5]">
+                    {entry.word.toUpperCase()}
                   </div>
-                  <div className="font-mono text-xs text-slate-500">
+                  <div className="text-[10px] text-[#888888]">
                     /{entry.pronunciation}/
                   </div>
                 </div>
-                <span className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-xs text-slate-400">
+                <span className="border border-[#262626] bg-[#0B0B0B] px-2 py-0.5 text-[11px] text-[#FF5500] rounded-[2px]">
                   {idx + 1}
                 </span>
               </button>
@@ -291,14 +340,14 @@ export function NatoDrill({
           onSubmit={handleDecodeSubmit}
           className="flex flex-col items-center space-y-5 py-2"
         >
-          <p className="text-xs uppercase tracking-widest text-slate-400">
-            Transcribe Incoming Phonetic Callsign
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-emerald-500/30 bg-slate-950 px-6 py-5">
+          <div className="font-mono text-[10px] uppercase tracking-widest text-[#888888]">
+            TRANSCRIBE PHONETIC CALLSIGN
+          </div>
+          <div className="hw-well flex flex-wrap items-center justify-center gap-2 px-5 py-4">
             {plate.split('').map((ch, idx) => (
               <span
                 key={`${plate}-word-${idx}`}
-                className="rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2 font-mono text-base font-bold text-emerald-300"
+                className="border border-[#262626] bg-[#141414] px-3 py-1.5 font-mono text-sm font-bold uppercase text-[#FF5500] rounded-[2px]"
               >
                 {NATO_BY_CHAR[ch]?.word ?? ch}
               </span>
@@ -312,14 +361,14 @@ export function NatoDrill({
               maxLength={6}
               value={decodeInput}
               onChange={(e) => setDecodeInput(e.target.value.toUpperCase())}
-              placeholder="Type plate (e.g. K7B4)"
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center font-mono text-xl font-bold uppercase tracking-widest text-slate-100 outline-none focus:border-emerald-400"
+              placeholder="TYPE PLATE"
+              className="flex-1 rounded-[2px] border border-[#262626] bg-[#0B0B0B] px-4 py-2.5 text-center font-mono text-lg font-bold uppercase tracking-widest text-[#F5F5F5] outline-none focus:border-[#FF5500]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+              className="hw-keycap-primary px-5 py-2.5 text-xs"
             >
-              Copy
+              COPY
             </button>
           </div>
         </form>
@@ -327,10 +376,10 @@ export function NatoDrill({
 
       {feedback && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-center text-sm font-medium ${
+          className={`border px-3 py-2 text-center font-mono text-xs rounded-[2px] ${
             feedback.correct
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+              ? 'border-[#262626] bg-[#0B0B0B] text-[#F5F5F5]'
+              : 'border-[#FF5500] bg-[#1A120E] text-[#FF5500]'
           }`}
         >
           {feedback.message}

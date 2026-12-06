@@ -65,48 +65,36 @@ function FingerSvg({
       transform={`rotate(${geo.tiltDeg} ${geo.x} ${geo.baseY})`}
       className={interactive ? 'cursor-pointer select-none outline-none' : 'select-none'}
     >
-      {/* Active glow halo */}
-      {active && (
-        <rect
-          x={geo.x - geo.width / 2 - 4}
-          y={topY - 4}
-          width={geo.width + 8}
-          height={len + 10}
-          rx={(geo.width + 8) / 2}
-          fill="rgba(139, 92, 246, 0.25)"
-        />
-      )}
-
-      {/* Finger body */}
+      {/* Mechanical Finger Block */}
       <rect
         x={geo.x - geo.width / 2}
         y={topY}
         width={geo.width}
         height={len + 6}
-        rx={geo.width / 2}
-        fill={active ? '#8b5cf6' : '#1e293b'}
-        stroke={active ? '#c4b5fd' : '#475569'}
-        strokeWidth={2}
-        className="transition-all duration-150"
+        rx={2}
+        fill={active ? '#FF5500' : '#141414'}
+        stroke={active ? '#FF5500' : '#262626'}
+        strokeWidth={1.5}
+        className="transition-all duration-100"
       />
 
-      {/* Fingernail / knuckle detail */}
+      {/* Tip Notch */}
       <rect
         x={geo.x - geo.width / 2 + 4}
         y={topY + 4}
         width={geo.width - 8}
-        height={Math.min(12, len * 0.4)}
-        rx={4}
-        fill={active ? '#ddd6fe' : '#334155'}
-        opacity={active ? 0.75 : 0.45}
+        height={Math.min(10, len * 0.35)}
+        rx={1}
+        fill={active ? '#0B0B0B' : '#262626'}
+        opacity={active ? 0.5 : 0.7}
       />
 
       {/* Bit state badge (0 or 1) */}
       <text
         x={geo.x}
-        y={topY - 10}
+        y={topY - 9}
         textAnchor="middle"
-        fill={active ? '#e9d5ff' : '#64748b'}
+        fill={active ? '#FF5500' : '#888888'}
         fontSize="12"
         fontWeight="700"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -117,9 +105,9 @@ function FingerSvg({
       {showWeights && (
         <text
           x={geo.x}
-          y={topY - 24}
+          y={topY - 23}
           textAnchor="middle"
-          fill={active ? '#22d3ee' : '#94a3b8'}
+          fill={active ? '#F5F5F5' : '#888888'}
           fontSize="10"
           fontWeight="600"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -139,47 +127,57 @@ export function BinaryHandsSvg({
 }: BinaryHandsSvgProps) {
   return (
     <svg
-      viewBox="0 0 480 250"
-      className="mx-auto w-full max-w-xl drop-shadow-xl"
+      viewBox="0 0 480 245"
+      className="mx-auto w-full max-w-xl"
       role="img"
       aria-label="10-finger binary counter hands"
     >
       {/* Left Palm */}
-      <path
-        d="M 42 135 Q 40 118 112 118 Q 168 118 176 146 L 182 188 Q 178 220 112 222 Q 46 220 42 186 Z"
-        fill="#0f172a"
-        stroke="#334155"
-        strokeWidth="2"
+      <rect
+        x="40"
+        y="128"
+        width="138"
+        height="88"
+        rx="2"
+        fill="#141414"
+        stroke="#262626"
+        strokeWidth="1.5"
       />
       <text
-        x="110"
-        y="184"
+        x="109"
+        y="182"
         textAnchor="middle"
-        fill="#64748b"
-        fontSize="11"
+        fill="#888888"
+        fontSize="10"
         fontWeight="700"
-        letterSpacing="1.5"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        letterSpacing="1"
       >
-        LEFT (512–32)
+        LEFT (512-32)
       </text>
 
       {/* Right Palm */}
-      <path
-        d="M 438 135 Q 440 118 368 118 Q 312 118 304 146 L 298 188 Q 302 220 368 222 Q 434 220 438 186 Z"
-        fill="#0f172a"
-        stroke="#334155"
-        strokeWidth="2"
+      <rect
+        x="302"
+        y="128"
+        width="138"
+        height="88"
+        rx="2"
+        fill="#141414"
+        stroke="#262626"
+        strokeWidth="1.5"
       />
       <text
-        x="370"
-        y="184"
+        x="371"
+        y="182"
         textAnchor="middle"
-        fill="#64748b"
-        fontSize="11"
+        fill="#888888"
+        fontSize="10"
         fontWeight="700"
-        letterSpacing="1.5"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        letterSpacing="1"
       >
-        RIGHT (16–1)
+        RIGHT (16-1)
       </text>
 
       {/* Render all 10 interactive fingers */}

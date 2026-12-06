@@ -1,12 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { maskToDecimal, toBinary10, toggleBit } from './binaryFingers/binaryData';
 import { calculateDoomsdayBreakdown, isLeapYear } from './doomsday/doomsdayMath';
-import { KOCH_SEQUENCE, MORSE_TABLE } from './morse/morseData';
+import {
+  decodeMorsePattern,
+  encodeTextToMorse,
+  getFarnsworthGaps,
+  KOCH_SEQUENCE,
+  MORSE_TABLE,
+} from './morse/morseData';
 import { generateCallsign, NATO_ALPHABET, NATO_BY_CHAR } from './nato/natoData';
 
-describe('Skill domains & App smoke tests', () => {
+describe('Skill domains & Field Manual UI smoke tests', () => {
   it('computes Doomsday weekdays accurately across centuries and leap years', () => {
     const testDates = [
       { year: 1865, month: 4, day: 14 },
@@ -31,11 +37,16 @@ describe('Skill domains & App smoke tests', () => {
     }
   });
 
-  it('has complete Morse Koch 40-character mapping', () => {
+  it('has complete Morse Koch 40-character mapping & Farnsworth helpers', () => {
     expect(KOCH_SEQUENCE).toHaveLength(40);
     for (const ch of KOCH_SEQUENCE) {
       expect(MORSE_TABLE[ch]).toBeTruthy();
     }
+    expect(encodeTextToMorse('KM')).toBe('-.- --');
+    expect(decodeMorsePattern('-.-')).toBe('K');
+    expect(getFarnsworthGaps(10).charGapMs).toBeGreaterThan(
+      getFarnsworthGaps(20).charGapMs
+    );
   });
 
   it('has all 36 NATO entries and generates callsigns containing focusChar', () => {
@@ -55,13 +66,21 @@ describe('Skill domains & App smoke tests', () => {
     expect(toBinary10(mask)).toBe('0000101010');
   });
 
-  it('renders the SkillTree with all four skill modules and Random Side-Quest button', () => {
+  it('renders hardware SkillTree schematic and opens Morse & Doomsday interactive tools directly', () => {
     render(<App />);
-    expect(screen.getByText('Side-Quest Skill Tree')).toBeTruthy();
-    expect(screen.getByText('Random Side-Quest')).toBeTruthy();
+    expect(screen.getByText('[ RANDOM QUEST ]')).toBeTruthy();
     expect(screen.getAllByText('Morse Telegraphy').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Doomsday Calendar').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('NATO Phonetic Comms').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Binary Finger Counter').length).toBeGreaterThan(0);
+
+    // Click Morse node -> telegraph key & waveform bar appear immediately (no slideshow)
+    fireEvent.click(screen.getAllByText('Morse Telegraphy')[0]);
+    expect(screen.getByText('TELEGRAPH KEY')).toBeTruthy();
+    expect(screen.getByText('WAVEFORM // 600HZ SIDETONE')).toBeTruthy();
+
+    // Return to tree and open Doomsday -> 3 clickable calculation chips appear immediately
+    fireEvent.click(screen.getByText('TREE'));
+    fireEvent.click(screen.getAllByText('Doomsday Calendar')[0]);
+    expect(screen.getByText('01 // CENTURY ANCHOR')).toBeTruthy();
+    fireEvent.click(screen.getByText('01 // CENTURY ANCHOR'));
+    expect(screen.getByText(/TUE \(2\)/)).toBeTruthy();
   });
 });

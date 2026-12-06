@@ -3,9 +3,7 @@ import type { Grade, ScheduleStatus, State } from 'ts-fsrs';
 
 export type SkillId = 'morse' | 'doomsday' | 'nato' | 'binaryFingers';
 
-export type SkillCategory = 'Signal' | 'Temporal' | 'Comms' | 'Compute';
-
-export type AccentColor = 'cyan' | 'amber' | 'emerald' | 'violet';
+export type SkillBranch = 'Signals' | 'Mental Hacks' | 'Fieldcraft';
 
 export interface FSRSCardData {
   dueAt: string;
@@ -72,16 +70,13 @@ export interface SkillMasteryStats {
   avgRetrievability: number;
 }
 
-export interface BriefingStep {
-  title: string;
-  summary: string;
-  example?: string;
-  tip?: string;
-}
-
 export interface SkillSeedItem {
   itemId: string;
   label: string;
+}
+
+export interface SkillBriefingProps {
+  onStartDrill: () => void;
 }
 
 export interface SkillDrillProps {
@@ -95,17 +90,14 @@ export interface SkillDrillProps {
 
 export interface SkillModule {
   id: SkillId;
+  code: string;
   title: string;
   subtitle: string;
-  category: SkillCategory;
-  accentColor: AccentColor;
-  description: string;
+  branch: SkillBranch;
   prerequisites: SkillId[];
-  /** Percentage coordinates (0-100) for placing the node on the SkillTree graph */
+  /** Percentage coordinates (0-100) for the orthogonal SVG schematic */
   position: { x: number; y: number };
-  estimatedBriefingSec: number;
-  briefingSteps: BriefingStep[];
   createInitialItems: () => SkillSeedItem[];
-  BriefingInteractive?: ComponentType;
+  BriefingComponent: ComponentType<SkillBriefingProps>;
   DrillComponent: ComponentType<SkillDrillProps>;
 }
