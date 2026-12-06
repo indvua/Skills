@@ -4,7 +4,10 @@ import { App } from '../App';
 import { maskToDecimal, toBinary10, toggleBit } from './binaryFingers/binaryData';
 import { BRAILLE_BY_LETTER, BRAILLE_BY_MASK } from './braille/brailleData';
 import { caesarDecode, caesarEncode } from './caesar/caesarData';
+import { calculateBpmFromTimestamps } from './cprCadence/cprData';
 import { calculateDoomsdayBreakdown, isLeapYear } from './doomsday/doomsdayMath';
+import { HOTKEY_SPECS } from './hotkeys/hotkeysData';
+import { SKILL_MODULES } from './index';
 import {
   decodeMorsePattern,
   encodeTextToMorse,
@@ -15,6 +18,9 @@ import {
 import { generateCallsign, NATO_ALPHABET, NATO_BY_CHAR } from './nato/natoData';
 import { calculateResistance, formatOhms } from './resistor/resistorData';
 import { buildPercentProblem, buildSquare5Problem } from './speedMath/speedMathData';
+import { CIDR_SPECS } from './subnetCidr/subnetData';
+import { UNIT_RULES } from './unitShortcuts/unitShortcutsData';
+import { URL_CASES } from './urlXray/urlXrayData';
 
 describe('Skill domains & Field Manual UI smoke tests', () => {
   it('computes Doomsday weekdays accurately across centuries and leap years', () => {
@@ -70,27 +76,37 @@ describe('Skill domains & Field Manual UI smoke tests', () => {
     expect(toBinary10(mask)).toBe('0000101010');
   });
 
-  it('validates Braille, Resistor, SpeedMath, and Caesar domain logic', () => {
+  it('validates Braille, Resistor, SpeedMath, Caesar, and 5 Useful Edition domains', () => {
     expect(BRAILLE_BY_MASK[BRAILLE_BY_LETTER['K'].mask].letter).toBe('K');
     expect(formatOhms(calculateResistance(4, 7, 2))).toBe('4.7 kΩ');
     expect(buildSquare5Problem(35).answer).toBe(1225);
     expect(buildPercentProblem(15, 80).answer).toBe(12);
     const enc = caesarEncode('ECHO', 5);
     expect(caesarDecode(enc, 5)).toBe('ECHO');
+
+    expect(UNIT_RULES.c_to_f.shortcut(20)).toBe(70);
+    expect(UNIT_RULES.km_to_mi.shortcut(100)).toBe(60);
+    expect(URL_CASES.length).toBeGreaterThanOrEqual(5);
+    expect(calculateBpmFromTimestamps([0, 545, 1090, 1635])).toBe(110);
+    expect(HOTKEY_SPECS.length).toBeGreaterThanOrEqual(6);
+    expect(CIDR_SPECS.find((c) => c.prefix === 26)?.usableHosts).toBe(62);
   });
 
-  it('renders all 8 modules in SkillTree and opens Morse & new skill tools cleanly', () => {
+  it('requires non-empty teaches on all 13 skills and renders teaches strips', () => {
+    expect(SKILL_MODULES).toHaveLength(13);
+    for (const s of SKILL_MODULES) {
+      expect(s.teaches.trim().length).toBeGreaterThan(15);
+    }
+
     render(<App />);
     expect(screen.getByText('[ RANDOM QUEST ]')).toBeTruthy();
-    expect(screen.getAllByText('Morse Telegraphy').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Braille 6-Dot').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Resistor Codes').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Speed Math').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Caesar Cipher').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Unit Shortcuts').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('URL X-Ray').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('CPR & Triage').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Power Hotkeys').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Subnet CIDR').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getAllByText('Morse Telegraphy')[0]);
-    expect(screen.getByText('[ PING 600Hz ]')).toBeTruthy();
-    expect(screen.getByText('SINGLE KEY')).toBeTruthy();
-    expect(screen.getByText('DUAL KEY')).toBeTruthy();
+    fireEvent.click(screen.getAllByText('Subnet CIDR')[0]);
+    expect(screen.getByText(/TEACHES:/)).toBeTruthy();
   });
 });

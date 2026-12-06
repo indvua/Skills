@@ -9,7 +9,12 @@ export type SkillId =
   | 'braille'
   | 'resistor'
   | 'speedMath'
-  | 'caesar';
+  | 'caesar'
+  | 'unitShortcuts'
+  | 'urlXray'
+  | 'cprCadence'
+  | 'hotkeys'
+  | 'subnetCidr';
 
 export type SkillBranch = 'Signals' | 'Mental Hacks' | 'Fieldcraft';
 
@@ -101,6 +106,7 @@ export interface SkillModule {
   code: string;
   title: string;
   subtitle: string;
+  teaches: string;
   branch: SkillBranch;
   prerequisites: SkillId[];
   /** Percentage coordinates (0-100) for the orthogonal SVG schematic */

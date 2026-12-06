@@ -306,6 +306,11 @@ export function getAllSkillProgress(): Record<SkillId, SkillProgress> {
     resistor: getSkillProgress('resistor'),
     speedMath: getSkillProgress('speedMath'),
     caesar: getSkillProgress('caesar'),
+    unitShortcuts: getSkillProgress('unitShortcuts'),
+    urlXray: getSkillProgress('urlXray'),
+    cprCadence: getSkillProgress('cprCadence'),
+    hotkeys: getSkillProgress('hotkeys'),
+    subnetCidr: getSkillProgress('subnetCidr'),
   };
 }
 

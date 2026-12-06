@@ -178,11 +178,11 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
       </header>
 
       {/* Main Centered Schematic Stage (fits 100dvh cleanly) */}
-      <main className="relative flex flex-1 items-center justify-center overflow-y-auto p-3 sm:p-4">
-        <div className="hw-panel relative flex h-full max-h-[540px] w-full max-w-5xl flex-col justify-between p-3 sm:p-5">
+      <main className="relative flex flex-1 items-center justify-center overflow-hidden p-3">
+        <div className="hw-panel relative flex h-full w-full max-w-6xl flex-col justify-between p-3 sm:p-4">
           <div className="flex items-center justify-between border-b border-[#262626] pb-2">
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#888888] sm:text-[11px]">
-              NODE SCHEMATIC // FSRS-7 INDEX (8 MODULES)
+              NODE SCHEMATIC // FSRS-7 INDEX ({skills.length} MODULES)
             </span>
             <button
               type="button"
@@ -238,82 +238,92 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
                     left: `${skill.position.x}%`,
                     top: `${skill.position.y}%`,
                   }}
-                  className={`absolute w-[205px] -translate-x-1/2 -translate-y-1/2 rounded-[2px] border bg-[#141414] p-3 text-left transition active:translate-y-[-48%] ${
+                  className={`absolute w-[205px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[2px] border bg-[#141414] text-left transition active:translate-y-[-48%] ${
                     isHighlighted
                       ? 'border-[#FF5500] bg-[#1A120E]'
                       : 'border-[#262626] hover:border-[#FF5500]'
                   }`}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-xs font-semibold text-[#F5F5F5]">
+                  <div className="p-2.5">
+                    <div className="truncate text-xs font-semibold text-[#F5F5F5]">
                       <span className="font-mono text-[#FF5500]">
                         [{skill.code}]
                       </span>{' '}
                       {skill.title}
-                    </span>
+                    </div>
+
+                    <div className="mt-2 h-[3px] w-full bg-[#262626]">
+                      <div
+                        className="h-full bg-[#FF5500] transition-all duration-300"
+                        style={{ width: `${masteryPct}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
+                      <span>DUE {stats.dueCount}</span>
+                      <span>{masteryPct}%</span>
+                    </div>
                   </div>
 
-                  {/* Thin 3px safety-orange mastery bar */}
-                  <div className="mt-2.5 h-[3px] w-full bg-[#262626]">
-                    <div
-                      className="h-full bg-[#FF5500] transition-all duration-300"
-                      style={{ width: `${masteryPct}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#888888]">
-                    <span>DUE {stats.dueCount}</span>
-                    <span>{masteryPct}%</span>
+                  <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] leading-tight text-[#888888]">
+                    <span className="line-clamp-2">{skill.teaches}</span>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Compact Mobile 2-Column Grid (fits 390x844 cleanly with zero overflow) */}
-          <div className="my-auto grid grid-cols-2 gap-2 py-2 md:hidden">
-            {skills.map((skill) => {
-              const stats = statsMap[skill.id];
-              const isHighlighted = highlightedId === skill.id;
-              const masteryPct =
-                stats.totalItems > 0
-                  ? Math.round((stats.masteredCount / stats.totalItems) * 100)
-                  : 0;
+          {/* Compact Mobile List/Grid (scrolls cleanly inside panel) */}
+          <div className="flex-1 overflow-y-auto py-2 md:hidden">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {skills.map((skill) => {
+                const stats = statsMap[skill.id];
+                const isHighlighted = highlightedId === skill.id;
+                const masteryPct =
+                  stats.totalItems > 0
+                    ? Math.round((stats.masteredCount / stats.totalItems) * 100)
+                    : 0;
 
-              return (
-                <button
-                  key={skill.id}
-                  type="button"
-                  onClick={() => {
-                    void audioEngine.unlockAudio();
-                    audioEngine.playClick();
-                    onSelectSkill(skill);
-                  }}
-                  className={`w-full rounded-[2px] border bg-[#141414] p-2.5 text-left transition active:translate-y-[1px] ${
-                    isHighlighted
-                      ? 'border-[#FF5500] bg-[#1A120E]'
-                      : 'border-[#262626] hover:border-[#FF5500]'
-                  }`}
-                >
-                  <div className="truncate text-[11px] font-semibold text-[#F5F5F5]">
-                    <span className="font-mono text-[#FF5500]">
-                      [{skill.code}]
-                    </span>{' '}
-                    {skill.title}
-                  </div>
-                  <div className="mt-2 h-[3px] w-full bg-[#262626]">
-                    <div
-                      className="h-full bg-[#FF5500]"
-                      style={{ width: `${masteryPct}%` }}
-                    />
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
-                    <span>DUE {stats.dueCount}</span>
-                    <span>{masteryPct}%</span>
-                  </div>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() => {
+                      void audioEngine.unlockAudio();
+                      audioEngine.playClick();
+                      onSelectSkill(skill);
+                    }}
+                    className={`w-full overflow-hidden rounded-[2px] border bg-[#141414] text-left transition active:translate-y-[1px] ${
+                      isHighlighted
+                        ? 'border-[#FF5500] bg-[#1A120E]'
+                        : 'border-[#262626] hover:border-[#FF5500]'
+                    }`}
+                  >
+                    <div className="p-2.5">
+                      <div className="truncate text-xs font-semibold text-[#F5F5F5]">
+                        <span className="font-mono text-[#FF5500]">
+                          [{skill.code}]
+                        </span>{' '}
+                        {skill.title}
+                      </div>
+                      <div className="mt-2 h-[3px] w-full bg-[#262626]">
+                        <div
+                          className="h-full bg-[#FF5500]"
+                          style={{ width: `${masteryPct}%` }}
+                        />
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
+                        <span>DUE {stats.dueCount}</span>
+                        <span>{masteryPct}%</span>
+                      </div>
+                    </div>
+                    <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] leading-tight text-[#888888]">
+                      {skill.teaches}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-between border-t border-[#262626] pt-2.5 font-mono text-[10px] uppercase tracking-wider text-[#888888]">

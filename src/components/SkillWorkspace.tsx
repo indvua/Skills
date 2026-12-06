@@ -119,6 +119,10 @@ export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
               setMode('drill');
             }}
           />
+
+          <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] text-[#888888]">
+            TEACHES: {skill.teaches}
+          </div>
         </div>
       </main>
     </div>
