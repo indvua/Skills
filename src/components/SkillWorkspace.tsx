@@ -11,7 +11,7 @@ interface SkillWorkspaceProps {
 }
 
 export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
-  const [mode, setMode] = useState<'briefing' | 'drill'>('briefing');
+  const [mode, setMode] = useState<'briefing' | 'sandbox' | 'drill'>('briefing');
 
   const dueCount = useMemo(
     () => getSkillMasteryStats(skill.id, skill.createInitialItems()).dueCount,
@@ -47,6 +47,9 @@ export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
   }
 
   const BriefingComponent = skill.BriefingComponent;
+  const SandboxComponent = skill.SandboxComponent;
+  const ActivePanel =
+    mode === 'sandbox' && SandboxComponent ? SandboxComponent : BriefingComponent;
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0B0B0B] text-[#F5F5F5]">
@@ -76,7 +79,33 @@ export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {SandboxComponent && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMode('briefing')}
+                  className={
+                    mode === 'briefing'
+                      ? 'hw-keycap-primary px-2.5 py-1 text-[10px]'
+                      : 'hw-keycap-secondary px-2.5 py-1 text-[10px]'
+                  }
+                >
+                  BRIEFING
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('sandbox')}
+                  className={
+                    mode === 'sandbox'
+                      ? 'hw-keycap-primary px-2.5 py-1 text-[10px]'
+                      : 'hw-keycap-secondary px-2.5 py-1 text-[10px]'
+                  }
+                >
+                  SANDBOX
+                </button>
+              </>
+            )}
             <span className="hidden font-mono text-xs tabular-nums text-[#888888] sm:inline">
               DUE {dueCount}
             </span>
@@ -103,7 +132,7 @@ export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262626] pb-2.5">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#888888]">
-                {skill.branch} // INTERACTIVE LAB
+                {skill.branch} // {mode === 'sandbox' ? 'SANDBOX' : 'INTERACTIVE LAB'}
               </span>
               <p className="text-xs text-[#888888]">{skill.subtitle}</p>
             </div>
@@ -112,7 +141,7 @@ export function SkillWorkspace({ skill, onBackToTree }: SkillWorkspaceProps) {
             </span>
           </div>
 
-          <BriefingComponent
+          <ActivePanel
             onStartDrill={() => {
               void audioEngine.unlockAudio();
               audioEngine.endKeyPress();

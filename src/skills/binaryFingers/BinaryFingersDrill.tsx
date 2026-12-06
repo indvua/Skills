@@ -1,94 +1,176 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
 import { audioEngine } from '../../core/audioEngine';
 import type { SkillBriefingProps, SkillDrillProps } from '../../core/types';
+import { BinaryHandSvg } from './BinaryHandSvg';
 import {
-  BINARY_CHALLENGE_VALUES,
-  FINGERS_LEFT_TO_RIGHT,
-  maskToDecimal,
-  toBinary10,
-  toggleBit,
+  FINGER_BITS,
+  formatBinary10,
+  formatHex3,
+  SEED_TARGETS,
   valueFromBinaryItemId,
-} from './binaryData';
-import { BinaryHandsSvg } from './BinaryHandsSvg';
+} from './binaryFingersData';
+
+const KEY_TO_BIT = Object.fromEntries(FINGER_BITS.map((b) => [b.keyCode, b.value]));
 
 export function BinaryFingersBriefing({ onStartDrill }: SkillBriefingProps) {
-  const [mask, setMask] = useState(42); // 0000101010
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="hw-well px-3.5 py-2.5 font-mono text-[11px] text-[#F5F5F5]">
+        EACH FINGER IS A POWER OF 2. RAISE OR CURL FINGERS TO REPRESENT ANY
+        INTEGER FROM 0 TO 1,023 (0x000 TO 0x3FF).
+      </div>
 
-  const handleToggle = useCallback((bitIndex: number) => {
-    audioEngine.playClick({ frequency: 900 + bitIndex * 60 });
-    setMask((prev) => toggleBit(prev, bitIndex));
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        {FINGER_BITS.map((bit) => (
+          <div
+            key={bit.value}
+            className="hw-well flex items-center justify-between px-2.5 py-2 font-mono text-xs"
+          >
+            <div>
+              <span className="font-bold text-[#FF5500]">{bit.value}</span>
+              <span className="ml-1.5 text-[10px] text-[#888888]">
+                {bit.hand}-{bit.finger.toUpperCase()}
+              </span>
+            </div>
+            <span className="rounded-[2px] border border-[#262626] bg-[#141414] px-1.5 py-0.5 text-[10px] font-bold text-[#F5F5F5]">
+              {bit.keyLabel}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="hw-well grid gap-2 p-3 font-mono text-xs sm:grid-cols-3">
+        <div>
+          <span className="text-[#888888]">RIGHT HAND: </span>
+          <strong className="text-[#F5F5F5]">16 + 8 + 4 + 2 + 1 = 31</strong>
+        </div>
+        <div>
+          <span className="text-[#888888]">LEFT HAND: </span>
+          <strong className="text-[#F5F5F5]">512..32 (×32)</strong>
+        </div>
+        <div>
+          <span className="text-[#888888]">HEX TRICK: </span>
+          <strong className="text-[#FF5500]">4-BIT NIBBLES (8-4-2-1)</strong>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-[#262626] pt-3">
+        <span className="font-mono text-[11px] text-[#888888]">
+          KEYS: [A S D F G] LEFT · [H J K L ;] RIGHT · [SPACE] CLEAR
+        </span>
+        <button
+          type="button"
+          onClick={onStartDrill}
+          className="hw-keycap-primary px-4 py-2 text-xs"
+        >
+          [ LAUNCH 60S DRILL ]
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function BinaryFingersSandbox({ onStartDrill }: SkillBriefingProps) {
+  const [value, setValue] = useState(42);
+
+  const toggleBit = useCallback((bitValue: number) => {
+    void audioEngine.unlockAudio();
+    audioEngine.playClick({ frequency: 1200, durationMs: 18, gain: 0.1 });
+    setValue((prev) => prev ^ bitValue);
   }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const finger = FINGERS_LEFT_TO_RIGHT.find((f) => f.shortcut === e.key);
-      if (finger) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const bit = KEY_TO_BIT[e.code];
+      if (bit !== undefined) {
         e.preventDefault();
-        handleToggle(finger.bitIndex);
-      } else if (e.key.toLowerCase() === 'c') {
-        setMask(0);
+        toggleBit(bit);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        setValue(0);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleToggle]);
+  }, [toggleBit]);
+
+  const activeTerms = FINGER_BITS.filter((b) => (value & b.value) !== 0).map(
+    (b) => b.value
+  );
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4">
-      <div className="hw-well flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="flex items-baseline gap-4 font-mono tabular-nums">
-          <div>
-            <span className="text-[10px] uppercase text-[#888888]">BIN </span>
-            <span className="text-base font-bold tracking-wider text-[#F5F5F5]">
-              {toBinary10(mask).slice(0, 5)} {toBinary10(mask).slice(5)}
-            </span>
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="hw-well p-3 font-mono">
+          <div className="text-[10px] uppercase tracking-wider text-[#888888]">
+            DECIMAL
           </div>
-          <div>
-            <span className="text-[10px] uppercase text-[#888888]">DEC </span>
-            <span className="text-2xl font-bold text-[#FF5500]">
-              {maskToDecimal(mask)}
-            </span>
+          <div className="mt-1 text-3xl font-bold tabular-nums text-[#FF5500]">
+            {value}
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playClick();
-              setMask(0);
-            }}
-            className="hw-keycap-secondary px-3 py-1.5 text-[11px]"
-          >
-            [ ZERO ]
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playClick();
-              setMask((prev) => (prev + 1) & 0x3ff);
-            }}
-            className="hw-keycap-secondary px-3 py-1.5 text-[11px]"
-          >
-            [ +1 ]
-          </button>
-          <button
-            type="button"
-            onClick={onStartDrill}
-            className="hw-keycap-primary px-3 py-1.5 text-[11px]"
-          >
-            [ 60S DRILL ]
-          </button>
+        <div className="hw-well p-3 font-mono">
+          <div className="text-[10px] uppercase tracking-wider text-[#888888]">
+            HEXADECIMAL
+          </div>
+          <div className="mt-1 text-3xl font-bold tabular-nums text-[#F5F5F5]">
+            {formatHex3(value)}
+          </div>
+        </div>
+        <div className="hw-well p-3 font-mono">
+          <div className="text-[10px] uppercase tracking-wider text-[#888888]">
+            10-BIT BINARY
+          </div>
+          <div className="mt-2 text-lg font-bold tracking-widest tabular-nums text-[#F5F5F5]">
+            {formatBinary10(value)}
+          </div>
         </div>
       </div>
 
-      <div className="hw-well p-3">
-        <BinaryHandsSvg mask={mask} onToggleBit={handleToggle} />
+      <div className="hw-well flex flex-col items-center p-4">
+        <BinaryHandSvg value={value} onToggleBit={toggleBit} />
+        <div className="mt-2 font-mono text-xs text-[#888888]">
+          SUM:{' '}
+          <span className="text-[#F5F5F5]">
+            {activeTerms.length > 0 ? activeTerms.join(' + ') : '0'}
+          </span>{' '}
+          = <strong className="text-[#FF5500]">{value}</strong>
+        </div>
       </div>
 
-      <div className="border-t border-[#262626] pt-2.5 font-mono text-[11px] text-[#888888]">
-        LEFT: 512·256·128·64·32 (KEYS 1-5) | RIGHT: 16·8·4·2·1 (KEYS 6-0) | CLICK FINGERS TO TOGGLE
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setValue(0)}
+            className="hw-keycap-secondary px-3 py-1.5 text-[11px]"
+          >
+            CLEAR [0]
+          </button>
+          {[15, 42, 255, 512, 1023].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setValue(preset)}
+              className="hw-keycap-secondary px-2.5 py-1.5 text-[11px]"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onStartDrill}
+          className="hw-keycap-primary px-4 py-2 text-xs"
+        >
+          [ LAUNCH 60S DRILL ]
+        </button>
       </div>
     </div>
   );
@@ -96,268 +178,193 @@ export function BinaryFingersBriefing({ onStartDrill }: SkillBriefingProps) {
 
 export function BinaryFingersDrill({
   isPaused,
+  scheduledItems,
   nextDueItem,
   onRecordResult,
 }: SkillDrillProps) {
-  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
-  const [targetValue, setTargetValue] = useState<number>(() =>
+  const [displayMode, setDisplayMode] = useState<'dec' | 'hex' | 'mixed'>('mixed');
+  const [target, setTarget] = useState<number>(() =>
     nextDueItem ? valueFromBinaryItemId(nextDueItem.itemId) : 42
   );
-  const [userMask, setUserMask] = useState(0);
-  const [decodeInput, setDecodeInput] = useState('');
-  const [showWeights, setShowWeights] = useState(true);
-  const [feedback, setFeedback] = useState<{
-    correct: boolean;
-    message: string;
-  } | null>(null);
-
-  const questionStartRef = useRef<number>(performance.now());
-  const nextDueRef = useRef(nextDueItem);
-  nextDueRef.current = nextDueItem;
-  const decodeInputRef = useRef<HTMLInputElement | null>(null);
-
-  const pickNextTarget = useCallback((exclude?: number) => {
-    let next =
-      BINARY_CHALLENGE_VALUES[
-        Math.floor(Math.random() * BINARY_CHALLENGE_VALUES.length)
-      ];
-    if (nextDueRef.current && Math.random() < 0.65) {
-      const candidate = valueFromBinaryItemId(nextDueRef.current.itemId);
-      if (candidate !== exclude) {
-        next = candidate;
-      }
-    } else if (next === exclude) {
-      next = (next + 17) % 1024;
-    }
-
-    setTargetValue(next);
-    setUserMask(0);
-    setDecodeInput('');
-    questionStartRef.current = performance.now();
-  }, []);
-
-  useEffect(() => {
-    if (mode === 'decode' && !isPaused) {
-      decodeInputRef.current?.focus();
-    }
-  }, [mode, isPaused, targetValue]);
-
-  const handleToggleFinger = useCallback(
-    (bitIndex: number) => {
-      if (isPaused || mode !== 'encode') return;
-      audioEngine.playClick({ frequency: 900 + bitIndex * 70 });
-      setUserMask((prev) => toggleBit(prev, bitIndex));
-    },
-    [isPaused, mode]
+  const [showAsHex, setShowAsHex] = useState(false);
+  const [value, setValue] = useState(0);
+  const [feedback, setFeedback] = useState<{ correct: boolean; message: string } | null>(
+    null
   );
 
-  const submitEncode = useCallback(() => {
-    if (isPaused || mode !== 'encode') return;
-    const actualVal = maskToDecimal(userMask);
-    const correct = actualVal === targetValue;
-    const elapsed = Math.round(performance.now() - questionStartRef.current);
+  const questionStartRef = useRef<number>(performance.now());
 
-    onRecordResult({
-      itemId: `bin_${targetValue}`,
-      prompt: `DEC ${targetValue}`,
-      expected: `${targetValue} (${toBinary10(targetValue)})`,
-      actual: `${actualVal} (${toBinary10(actualVal)})`,
-      correct,
-      responseTimeMs: elapsed,
-    });
+  const pickNextTarget = useCallback(
+    (exclude?: number) => {
+      const dueSorted = [...scheduledItems].sort(
+        (a, b) => new Date(a.card.dueAt).getTime() - new Date(b.card.dueAt).getTime()
+      );
+      let next =
+        dueSorted.length > 0 && Math.random() < 0.55
+          ? valueFromBinaryItemId(dueSorted[0].itemId)
+          : Math.floor(Math.random() * 1023) + 1;
 
-    setFeedback({
-      correct,
-      message: correct
-        ? `[HIT] ${targetValue} = ${toBinary10(targetValue)}`
-        : `[MISS] TARGET ${targetValue} (${toBinary10(targetValue)}), RAISED ${actualVal}`,
-    });
+      if (next === exclude) {
+        next = SEED_TARGETS[Math.floor(Math.random() * SEED_TARGETS.length)];
+        if (next === exclude) next = ((next + 17) % 1023) + 1;
+      }
 
-    pickNextTarget(targetValue);
-  }, [isPaused, mode, onRecordResult, pickNextTarget, targetValue, userMask]);
+      setTarget(next);
+      setValue(0);
+      setShowAsHex(
+        displayMode === 'hex' ? true : displayMode === 'dec' ? false : Math.random() < 0.45
+      );
+      questionStartRef.current = performance.now();
+    },
+    [displayMode, scheduledItems]
+  );
 
-  const submitDecode = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      if (isPaused || mode !== 'decode') return;
-      const parsed = Number(decodeInput.trim());
-      if (!Number.isFinite(parsed) || decodeInput.trim() === '') return;
-
-      const correct = parsed === targetValue;
+  const submitAnswer = useCallback(
+    (submittedValue: number) => {
+      if (isPaused) return;
+      const correct = submittedValue === target;
       const elapsed = Math.round(performance.now() - questionStartRef.current);
 
       onRecordResult({
-        itemId: `bin_${targetValue}`,
-        prompt: `BIN ${toBinary10(targetValue)}`,
-        expected: String(targetValue),
-        actual: String(parsed),
+        itemId: `bin_${target}`,
+        prompt: showAsHex ? formatHex3(target) : String(target),
+        expected: formatBinary10(target),
+        actual: formatBinary10(submittedValue),
         correct,
         responseTimeMs: elapsed,
       });
 
-      setFeedback({
-        correct,
-        message: correct
-          ? `[HIT] ${toBinary10(targetValue)} = ${targetValue}`
-          : `[MISS] HANDS SHOWED ${targetValue}, ENTERED ${parsed}`,
-      });
-
-      pickNextTarget(targetValue);
+      if (correct) {
+        audioEngine.playFeedback('success');
+        setFeedback({
+          correct: true,
+          message: `[HIT] ${target} (${formatHex3(target)}) = ${formatBinary10(target)}`,
+        });
+        pickNextTarget(target);
+      } else {
+        audioEngine.playFeedback('error');
+        setFeedback({
+          correct: false,
+          message: `[MISS] TARGET ${target}, ENTERED ${submittedValue}`,
+        });
+      }
     },
-    [decodeInput, isPaused, mode, onRecordResult, pickNextTarget, targetValue]
+    [isPaused, onRecordResult, pickNextTarget, showAsHex, target]
+  );
+
+  const toggleBit = useCallback(
+    (bitValue: number) => {
+      if (isPaused) return;
+      void audioEngine.unlockAudio();
+      audioEngine.playClick({ frequency: 1250, durationMs: 16, gain: 0.1 });
+      setValue((prev) => {
+        const next = prev ^ bitValue;
+        if (next === target) {
+          window.setTimeout(() => submitAnswer(next), 60);
+        }
+        return next;
+      });
+    },
+    [isPaused, submitAnswer, target]
   );
 
   useEffect(() => {
-    if (mode !== 'encode') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (isPaused) return;
-      const finger = FINGERS_LEFT_TO_RIGHT.find((f) => f.shortcut === e.key);
-      if (finger) {
+      const bit = KEY_TO_BIT[e.code];
+      if (bit !== undefined) {
         e.preventDefault();
-        handleToggleFinger(finger.bitIndex);
+        toggleBit(bit);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        setValue(0);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        submitEncode();
-      } else if (e.key === 'Backspace' || e.key.toLowerCase() === 'c') {
-        setUserMask(0);
+        submitAnswer(value);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleToggleFinger, isPaused, mode, submitEncode]);
-
-  const activeMask = mode === 'encode' ? userMask : targetValue;
+  }, [isPaused, submitAnswer, toggleBit, value]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262626] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262626] pb-3">
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('encode');
-              setUserMask(0);
-              setFeedback(null);
-            }}
-            className={
-              mode === 'encode'
-                ? 'hw-keycap-primary px-3 py-1.5 text-[11px]'
-                : 'hw-keycap-secondary px-3 py-1.5 text-[11px]'
-            }
-          >
-            RAISE FINGERS
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('decode');
-              setDecodeInput('');
-              setFeedback(null);
-            }}
-            className={
-              mode === 'decode'
-                ? 'hw-keycap-primary px-3 py-1.5 text-[11px]'
-                : 'hw-keycap-secondary px-3 py-1.5 text-[11px]'
-            }
-          >
-            READ HANDS
-          </button>
+          {(['mixed', 'dec', 'hex'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => {
+                setDisplayMode(mode);
+                setShowAsHex(mode === 'hex');
+              }}
+              className={
+                displayMode === mode
+                  ? 'hw-keycap-primary px-2.5 py-1 text-[10px]'
+                  : 'hw-keycap-secondary px-2.5 py-1 text-[10px]'
+              }
+            >
+              {mode.toUpperCase()}
+            </button>
+          ))}
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-xs text-[#888888]">
-          <input
-            type="checkbox"
-            checked={showWeights}
-            onChange={(e) => setShowWeights(e.target.checked)}
-            className="accent-[#FF5500]"
-          />
-          SHOW BIT WEIGHTS
-        </label>
+        <span className="font-mono text-[11px] text-[#888888]">
+          [A-G] LEFT · [H-;] RIGHT · [SPACE] CLEAR · [ENTER] SUBMIT
+        </span>
       </div>
 
-      <div className="flex flex-col items-center text-center">
-        {mode === 'encode' ? (
-          <>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-[#888888]">
-              SET DECIMAL ON HANDS (0–1023)
-            </div>
-            <div className="mt-1 flex items-baseline gap-4 font-mono tabular-nums">
-              <span className="text-4xl font-bold text-[#F5F5F5]">
-                {targetValue}
-              </span>
-              <span className="hw-well px-3 py-1 text-xs text-[#888888]">
-                CUR:{' '}
-                <strong className="text-[#FF5500]">
-                  {maskToDecimal(userMask)}
-                </strong>
-              </span>
-            </div>
-          </>
-        ) : (
-          <div className="font-mono text-[10px] uppercase tracking-widest text-[#888888]">
-            SUM RAISED FINGERS (DECIMAL)
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="hw-well flex flex-col items-center justify-center p-4 font-mono">
+          <div className="text-[10px] uppercase tracking-widest text-[#888888]">
+            MATCH TARGET ({showAsHex ? 'HEX' : 'DECIMAL'})
           </div>
-        )}
-      </div>
-
-      <div className="hw-well p-3">
-        <BinaryHandsSvg
-          mask={activeMask}
-          interactive={mode === 'encode'}
-          onToggleBit={handleToggleFinger}
-          showWeights={showWeights}
-        />
-      </div>
-
-      {mode === 'encode' ? (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setUserMask(0)}
-            className="hw-keycap-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            ZERO [C]
-          </button>
-          <button
-            type="button"
-            onClick={submitEncode}
-            className="hw-keycap-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs"
-          >
-            <Check className="h-3.5 w-3.5" />
-            CHECK [ENTER]
-          </button>
+          <div className="mt-1 text-4xl font-bold tabular-nums text-[#FF5500]">
+            {showAsHex ? formatHex3(target) : target}
+          </div>
         </div>
-      ) : (
-        <form
-          onSubmit={submitDecode}
-          className="mx-auto flex max-w-xs items-center gap-2"
+
+        <div className="hw-well flex flex-col items-center justify-center p-4 font-mono">
+          <div className="text-[10px] uppercase tracking-widest text-[#888888]">
+            YOUR HANDS
+          </div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[#F5F5F5]">
+            {value} <span className="text-sm text-[#888888]">({formatHex3(value)})</span>
+          </div>
+          <div className="mt-1 text-xs tracking-widest text-[#888888]">
+            {formatBinary10(value)}
+          </div>
+        </div>
+      </div>
+
+      <div className="hw-well flex justify-center p-3">
+        <BinaryHandSvg value={value} onToggleBit={toggleBit} />
+      </div>
+
+      <div className="flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => setValue(0)}
+          className="hw-keycap-secondary px-4 py-2 text-xs"
         >
-          <input
-            ref={decodeInputRef}
-            type="number"
-            min={0}
-            max={1023}
-            value={decodeInput}
-            onChange={(e) => setDecodeInput(e.target.value)}
-            placeholder="0 - 1023"
-            className="flex-1 rounded-[2px] border border-[#262626] bg-[#0B0B0B] px-4 py-2 text-center font-mono text-lg font-bold text-[#F5F5F5] outline-none focus:border-[#FF5500]"
-          />
-          <button
-            type="submit"
-            className="hw-keycap-primary px-5 py-2.5 text-xs"
-          >
-            CHECK
-          </button>
-        </form>
-      )}
+          CLEAR [SPACE]
+        </button>
+        <button
+          type="button"
+          onClick={() => submitAnswer(value)}
+          className="hw-keycap-primary px-5 py-2 text-xs"
+        >
+          CHECK [ENTER]
+        </button>
+      </div>
 
       {feedback && (
         <div
-          className={`border px-3 py-2 text-center font-mono text-xs rounded-[2px] ${
+          className={`rounded-[2px] border px-3 py-2 text-center font-mono text-xs ${
             feedback.correct
               ? 'border-[#262626] bg-[#0B0B0B] text-[#F5F5F5]'
-              : 'border-[#FF5500] bg-[#1A120E] text-[#FF5500]'
+              : 'border-[#FF5500] bg-[#0B0B0B] text-[#FF5500]'
           }`}
         >
           {feedback.message}

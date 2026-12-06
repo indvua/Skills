@@ -1,17 +1,19 @@
 import type { SkillModule } from '../../core/types';
 import { createNatoSeedItems } from './natoData';
-import { NatoBriefing, NatoDrill } from './NatoDrill';
+import { NatoBriefing, NatoDrill, NatoSandbox } from './NatoDrill';
 
 export const natoSkill: SkillModule = {
   id: 'nato',
-  code: 'COM-01',
-  title: 'NATO Callouts',
-  subtitle: 'License plate & callsign rapid callout',
-  teaches: 'Spell out license plates, codes, and names clearly over noisy calls without mix-ups.',
-  branch: 'Fieldcraft',
-  prerequisites: ['morse'],
-  position: { x: 14, y: 50 },
+  code: 'SIG-03',
+  title: 'NATO Phonetic Alphabet',
+  subtitle: 'Alfa–Zulu & Niner callout transceiver',
+  teaches:
+    'Spell names, passwords, and serial numbers clearly over noisy calls or radios without letters getting confused.',
+  branch: 'Signals',
+  prerequisites: ['braille'],
+  position: { x: 48, y: 18 },
   createInitialItems: createNatoSeedItems,
   BriefingComponent: NatoBriefing,
+  SandboxComponent: NatoSandbox,
   DrillComponent: NatoDrill,
 };

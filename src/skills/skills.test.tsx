@@ -92,8 +92,8 @@ describe('Skill domains & Field Manual UI smoke tests', () => {
     expect(CIDR_SPECS.find((c) => c.prefix === 26)?.usableHosts).toBe(62);
   });
 
-  it('requires non-empty teaches on all 13 skills and renders teaches strips', () => {
-    expect(SKILL_MODULES).toHaveLength(13);
+  it('requires non-empty teaches on all 31 skills and renders teaches strips', () => {
+    expect(SKILL_MODULES).toHaveLength(31);
     for (const s of SKILL_MODULES) {
       expect(s.teaches.trim().length).toBeGreaterThan(15);
     }

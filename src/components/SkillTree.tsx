@@ -272,85 +272,139 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
             </button>
           </div>
 
-          {/* Desktop Centered Orthogonal SVG Schematic */}
-          <div className="relative hidden flex-1 md:block">
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-            >
-              {edges.map(({ fromId, toId, fromPos, toPos }) => {
-                const midX = (fromPos.x + toPos.x) / 2;
-                const isActive =
-                  highlightedId === fromId || highlightedId === toId;
+          {/* Desktop Centered Orthogonal SVG Schematic (<= 8 nodes) or Clean Grid (> 8 nodes) */}
+          {visibleSkills.length > 8 ? (
+            <div className="hidden flex-1 overflow-y-auto py-2 md:block">
+              <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-4">
+                {visibleSkills.map((skill) => {
+                  const stats = statsMap[skill.id];
+                  const isHighlighted = highlightedId === skill.id;
+                  const masteryPct =
+                    stats.totalItems > 0
+                      ? Math.round((stats.masteredCount / stats.totalItems) * 100)
+                      : 0;
+
+                  return (
+                    <button
+                      key={skill.id}
+                      type="button"
+                      onClick={() => {
+                        void audioEngine.unlockAudio();
+                        audioEngine.playClick();
+                        onSelectSkill(skill);
+                      }}
+                      className={`w-full overflow-hidden rounded-[2px] border bg-[#141414] text-left transition active:translate-y-[1px] ${
+                        isHighlighted
+                          ? 'border-[#FF5500] bg-[#1A120E]'
+                          : 'border-[#262626] hover:border-[#FF5500]'
+                      }`}
+                    >
+                      <div className="p-2.5">
+                        <div className="truncate text-xs font-semibold text-[#F5F5F5]">
+                          <span className="font-mono text-[#FF5500]">
+                            [{skill.code}]
+                          </span>{' '}
+                          {skill.title}
+                        </div>
+                        <div className="mt-2 h-[3px] w-full bg-[#262626]">
+                          <div
+                            className="h-full bg-[#FF5500] transition-all duration-300"
+                            style={{ width: `${masteryPct}%` }}
+                          />
+                        </div>
+                        <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
+                          <span>DUE {stats.dueCount}</span>
+                          <span>{masteryPct}%</span>
+                        </div>
+                      </div>
+                      <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] leading-tight text-[#888888]">
+                        <span className="line-clamp-2">{skill.teaches}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="relative hidden flex-1 md:block">
+              <svg
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+              >
+                {edges.map(({ fromId, toId, fromPos, toPos }) => {
+                  const midX = (fromPos.x + toPos.x) / 2;
+                  const isActive =
+                    highlightedId === fromId || highlightedId === toId;
+                  return (
+                    <path
+                      key={`${fromId}-${toId}`}
+                      d={`M ${fromPos.x} ${fromPos.y} L ${midX} ${fromPos.y} L ${midX} ${toPos.y} L ${toPos.x} ${toPos.y}`}
+                      fill="none"
+                      stroke={isActive ? '#FF5500' : '#262626'}
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  );
+                })}
+              </svg>
+
+              {positionedSkills.map(({ skill, pos }) => {
+                const stats = statsMap[skill.id];
+                const isHighlighted = highlightedId === skill.id;
+                const masteryPct =
+                  stats.totalItems > 0
+                    ? Math.round((stats.masteredCount / stats.totalItems) * 100)
+                    : 0;
+
                 return (
-                  <path
-                    key={`${fromId}-${toId}`}
-                    d={`M ${fromPos.x} ${fromPos.y} L ${midX} ${fromPos.y} L ${midX} ${toPos.y} L ${toPos.x} ${toPos.y}`}
-                    fill="none"
-                    stroke={isActive ? '#FF5500' : '#262626'}
-                    strokeWidth="1"
-                    vectorEffect="non-scaling-stroke"
-                  />
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() => {
+                      void audioEngine.unlockAudio();
+                      audioEngine.playClick();
+                      onSelectSkill(skill);
+                    }}
+                    style={{
+                      left: `${pos.x}%`,
+                      top: `${pos.y}%`,
+                    }}
+                    className={`absolute w-[205px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[2px] border bg-[#141414] text-left transition active:translate-y-[-48%] ${
+                      isHighlighted
+                        ? 'border-[#FF5500] bg-[#1A120E]'
+                        : 'border-[#262626] hover:border-[#FF5500]'
+                    }`}
+                  >
+                    <div className="p-2.5">
+                      <div className="truncate text-xs font-semibold text-[#F5F5F5]">
+                        <span className="font-mono text-[#FF5500]">
+                          [{skill.code}]
+                        </span>{' '}
+                        {skill.title}
+                      </div>
+
+                      <div className="mt-2 h-[3px] w-full bg-[#262626]">
+                        <div
+                          className="h-full bg-[#FF5500] transition-all duration-300"
+                          style={{ width: `${masteryPct}%` }}
+                        />
+                      </div>
+
+                      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
+                        <span>DUE {stats.dueCount}</span>
+                        <span>{masteryPct}%</span>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] leading-tight text-[#888888]">
+                      <span className="line-clamp-2">{skill.teaches}</span>
+                    </div>
+                  </button>
                 );
               })}
-            </svg>
-
-            {positionedSkills.map(({ skill, pos }) => {
-              const stats = statsMap[skill.id];
-              const isHighlighted = highlightedId === skill.id;
-              const masteryPct =
-                stats.totalItems > 0
-                  ? Math.round((stats.masteredCount / stats.totalItems) * 100)
-                  : 0;
-
-              return (
-                <button
-                  key={skill.id}
-                  type="button"
-                  onClick={() => {
-                    void audioEngine.unlockAudio();
-                    audioEngine.playClick();
-                    onSelectSkill(skill);
-                  }}
-                  style={{
-                    left: `${pos.x}%`,
-                    top: `${pos.y}%`,
-                  }}
-                  className={`absolute w-[205px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[2px] border bg-[#141414] text-left transition active:translate-y-[-48%] ${
-                    isHighlighted
-                      ? 'border-[#FF5500] bg-[#1A120E]'
-                      : 'border-[#262626] hover:border-[#FF5500]'
-                  }`}
-                >
-                  <div className="p-2.5">
-                    <div className="truncate text-xs font-semibold text-[#F5F5F5]">
-                      <span className="font-mono text-[#FF5500]">
-                        [{skill.code}]
-                      </span>{' '}
-                      {skill.title}
-                    </div>
-
-                    <div className="mt-2 h-[3px] w-full bg-[#262626]">
-                      <div
-                        className="h-full bg-[#FF5500] transition-all duration-300"
-                        style={{ width: `${masteryPct}%` }}
-                      />
-                    </div>
-
-                    <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
-                      <span>DUE {stats.dueCount}</span>
-                      <span>{masteryPct}%</span>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#262626] bg-[#0F0F0F] px-3 py-2 font-mono text-[11px] leading-tight text-[#888888]">
-                    <span className="line-clamp-2">{skill.teaches}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+            </div>
+          )}
 
           {/* Compact Mobile List/Grid (scrolls cleanly inside panel) */}
           <div className="flex-1 overflow-y-auto py-2 md:hidden">

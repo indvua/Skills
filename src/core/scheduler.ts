@@ -297,21 +297,10 @@ export function getSkillProgress(skillId: SkillId): SkillProgress {
 }
 
 export function getAllSkillProgress(): Record<SkillId, SkillProgress> {
-  return {
-    morse: getSkillProgress('morse'),
-    doomsday: getSkillProgress('doomsday'),
-    nato: getSkillProgress('nato'),
-    binaryFingers: getSkillProgress('binaryFingers'),
-    braille: getSkillProgress('braille'),
-    resistor: getSkillProgress('resistor'),
-    speedMath: getSkillProgress('speedMath'),
-    caesar: getSkillProgress('caesar'),
-    unitShortcuts: getSkillProgress('unitShortcuts'),
-    urlXray: getSkillProgress('urlXray'),
-    cprCadence: getSkillProgress('cprCadence'),
-    hotkeys: getSkillProgress('hotkeys'),
-    subnetCidr: getSkillProgress('subnetCidr'),
-  };
+  return safeReadJson<ProgressStore>(PROGRESS_STORAGE_KEY, {}) as Record<
+    SkillId,
+    SkillProgress
+  >;
 }
 
 export function saveSessionSummary(summary: DrillSessionSummary): SkillProgress {

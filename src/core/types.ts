@@ -1,20 +1,7 @@
 import type { ComponentType } from 'react';
 import type { Grade, ScheduleStatus, State } from 'ts-fsrs';
 
-export type SkillId =
-  | 'morse'
-  | 'doomsday'
-  | 'nato'
-  | 'binaryFingers'
-  | 'braille'
-  | 'resistor'
-  | 'speedMath'
-  | 'caesar'
-  | 'unitShortcuts'
-  | 'urlXray'
-  | 'cprCadence'
-  | 'hotkeys'
-  | 'subnetCidr';
+export type SkillId = string;
 
 export type SkillBranch =
   | 'Signals'
@@ -117,5 +104,6 @@ export interface SkillModule {
   position: { x: number; y: number };
   createInitialItems: () => SkillSeedItem[];
   BriefingComponent: ComponentType<SkillBriefingProps>;
+  SandboxComponent?: ComponentType<SkillBriefingProps>;
   DrillComponent: ComponentType<SkillDrillProps>;
 }
