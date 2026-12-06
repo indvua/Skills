@@ -59,7 +59,8 @@ export const REVERSE_MORSE_TABLE: Record<string, string> = Object.fromEntries(
 export const DIT_MS = 60;
 export const DAH_MS = 180;
 export const INTRA_GAP_MS = 60;
-export const KEY_HOLD_THRESHOLD_MS = 165;
+export const KEY_HOLD_THRESHOLD_MS = 180;
+export const LETTER_COMMIT_PAUSE_MS = 600;
 
 export function getFarnsworthGaps(farnsworthWpm: number): {
   charGapMs: number;

@@ -302,6 +302,10 @@ export function getAllSkillProgress(): Record<SkillId, SkillProgress> {
     doomsday: getSkillProgress('doomsday'),
     nato: getSkillProgress('nato'),
     binaryFingers: getSkillProgress('binaryFingers'),
+    braille: getSkillProgress('braille'),
+    resistor: getSkillProgress('resistor'),
+    speedMath: getSkillProgress('speedMath'),
+    caesar: getSkillProgress('caesar'),
   };
 }
 

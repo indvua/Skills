@@ -1,7 +1,15 @@
 import type { ComponentType } from 'react';
 import type { Grade, ScheduleStatus, State } from 'ts-fsrs';
 
-export type SkillId = 'morse' | 'doomsday' | 'nato' | 'binaryFingers';
+export type SkillId =
+  | 'morse'
+  | 'doomsday'
+  | 'nato'
+  | 'binaryFingers'
+  | 'braille'
+  | 'resistor'
+  | 'speedMath'
+  | 'caesar';
 
 export type SkillBranch = 'Signals' | 'Mental Hacks' | 'Fieldcraft';
 

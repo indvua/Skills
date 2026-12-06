@@ -9,7 +9,7 @@ export const doomsdaySkill: SkillModule = {
   subtitle: 'Century/year/month anchor calculator + random date drill',
   branch: 'Mental Hacks',
   prerequisites: ['binaryFingers'],
-  position: { x: 72, y: 28 },
+  position: { x: 62, y: 74 },
   createInitialItems: createDoomsdaySeedItems,
   BriefingComponent: DoomsdayBriefing,
   DrillComponent: DoomsdayDrill,

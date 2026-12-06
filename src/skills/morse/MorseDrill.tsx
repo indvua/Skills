@@ -10,6 +10,7 @@ import {
   INTRA_GAP_MS,
   KEY_HOLD_THRESHOLD_MS,
   KOCH_SEQUENCE,
+  LETTER_COMMIT_PAUSE_MS,
   MORSE_TABLE,
 } from './morseData';
 
@@ -18,6 +19,8 @@ interface PulseBar {
   symbol: '.' | '-';
   durationMs: number;
 }
+
+const HOLD_BAR_MAX_MS = 360;
 
 function playMorseSequence(pattern: string): void {
   let offset = 0;
@@ -37,58 +40,142 @@ function playMorseSequence(pattern: string): void {
 }
 
 export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
+  const [keyMode, setKeyMode] = useState<'single' | 'dual'>('single');
   const [selectedChar, setSelectedChar] = useState<string>('K');
   const [livePattern, setLivePattern] = useState('');
   const [decodedStream, setDecodedStream] = useState('');
   const [pulses, setPulses] = useState<PulseBar[]>([]);
   const [isKeyHeld, setIsKeyHeld] = useState(false);
+  const [holdElapsedMs, setHoldElapsedMs] = useState(0);
+  const [commitProgressPct, setCommitProgressPct] = useState(0);
 
   const pulseIdRef = useRef(0);
-  const gapTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<number | null>(null);
+  const holdRafRef = useRef<number | null>(null);
+  const commitRafRef = useRef<number | null>(null);
+  const livePatternRef = useRef('');
 
-  const clearGapTimer = () => {
-    if (gapTimerRef.current !== null) {
-      window.clearTimeout(gapTimerRef.current);
-      gapTimerRef.current = null;
+  const cancelHoldRaf = () => {
+    if (holdRafRef.current !== null) {
+      cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+  };
+
+  const cancelCommitRaf = () => {
+    if (commitRafRef.current !== null) {
+      cancelAnimationFrame(commitRafRef.current);
+      commitRafRef.current = null;
     }
   };
 
   const commitPattern = useCallback((pattern: string) => {
     if (!pattern) return;
     const decoded = decodeMorsePattern(pattern) ?? '?';
-    setDecodedStream((prev) => (prev + decoded).slice(-16));
+    setDecodedStream((prev) => (prev + decoded).slice(-18));
+    livePatternRef.current = '';
     setLivePattern('');
+    setCommitProgressPct(0);
   }, []);
 
+  const startCommitCountdown = useCallback(
+    (patternToCommit: string) => {
+      cancelCommitRaf();
+      const startAt = performance.now();
+      setCommitProgressPct(100);
+
+      const tick = () => {
+        const elapsed = performance.now() - startAt;
+        const remainingPct = Math.max(
+          0,
+          100 - (elapsed / LETTER_COMMIT_PAUSE_MS) * 100
+        );
+        setCommitProgressPct(remainingPct);
+
+        if (elapsed >= LETTER_COMMIT_PAUSE_MS) {
+          commitRafRef.current = null;
+          commitPattern(patternToCommit);
+          return;
+        }
+        commitRafRef.current = requestAnimationFrame(tick);
+      };
+
+      commitRafRef.current = requestAnimationFrame(tick);
+    },
+    [commitPattern]
+  );
+
+  const appendPulseAndSymbol = useCallback(
+    (symbol: '.' | '-', durationMs: number) => {
+      pulseIdRef.current += 1;
+      setPulses((prev) => [
+        ...prev.slice(-17),
+        { id: pulseIdRef.current, symbol, durationMs },
+      ]);
+      const next = (livePatternRef.current + symbol).slice(0, 6);
+      livePatternRef.current = next;
+      setLivePattern(next);
+      startCommitCountdown(next);
+    },
+    [startCommitCountdown]
+  );
+
   const handleKeyDown = useCallback(() => {
-    if (isKeyHeld) return;
+    if (keyMode !== 'single' || holdStartRef.current !== null) return;
     void audioEngine.unlockAudio();
-    clearGapTimer();
+    cancelCommitRaf();
+    setCommitProgressPct(0);
+
+    const startTs = performance.now();
+    holdStartRef.current = startTs;
     setIsKeyHeld(true);
+    setHoldElapsedMs(0);
     audioEngine.startKeyPress(600, 'sine', 0.22);
-  }, [isKeyHeld]);
+
+    const updateHold = () => {
+      if (holdStartRef.current === null) return;
+      setHoldElapsedMs(Math.round(performance.now() - holdStartRef.current));
+      holdRafRef.current = requestAnimationFrame(updateHold);
+    };
+    holdRafRef.current = requestAnimationFrame(updateHold);
+  }, [keyMode]);
 
   const handleKeyUp = useCallback(() => {
-    if (!isKeyHeld) return;
+    if (holdStartRef.current === null) return;
+    holdStartRef.current = null;
+    cancelHoldRaf();
     setIsKeyHeld(false);
+    setHoldElapsedMs(0);
+
     const { durationMs } = audioEngine.endKeyPress();
     const symbol: '.' | '-' = durationMs >= KEY_HOLD_THRESHOLD_MS ? '-' : '.';
+    appendPulseAndSymbol(symbol, durationMs);
+  }, [appendPulseAndSymbol]);
 
-    pulseIdRef.current += 1;
-    setPulses((prev) => [
-      ...prev.slice(-17),
-      { id: pulseIdRef.current, symbol, durationMs },
-    ]);
+  const handleDualInput = useCallback(
+    (symbol: '.' | '-') => {
+      void audioEngine.unlockAudio();
+      cancelCommitRaf();
+      const dur = symbol === '-' ? DAH_MS : DIT_MS;
+      audioEngine.playTone({ frequency: 600, durationMs: dur });
+      appendPulseAndSymbol(symbol, dur);
+    },
+    [appendPulseAndSymbol]
+  );
 
-    setLivePattern((prev) => {
-      const next = (prev + symbol).slice(0, 6);
-      clearGapTimer();
-      gapTimerRef.current = window.setTimeout(() => {
-        commitPattern(next);
-      }, 650);
-      return next;
-    });
-  }, [commitPattern, isKeyHeld]);
+  const handleClear = useCallback(() => {
+    cancelHoldRaf();
+    cancelCommitRaf();
+    holdStartRef.current = null;
+    setIsKeyHeld(false);
+    setHoldElapsedMs(0);
+    setCommitProgressPct(0);
+    setPulses([]);
+    livePatternRef.current = '';
+    setLivePattern('');
+    setDecodedStream('');
+    audioEngine.endKeyPress();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -98,14 +185,24 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
       ) {
         return;
       }
-      if (e.code === 'Space' && !e.repeat) {
+      void audioEngine.unlockAudio();
+
+      if (keyMode === 'single' && e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         handleKeyDown();
+      } else if (keyMode === 'dual') {
+        if (e.key === '.') {
+          e.preventDefault();
+          handleDualInput('.');
+        } else if (e.key === '-') {
+          e.preventDefault();
+          handleDualInput('-');
+        }
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
+      if (keyMode === 'single' && e.code === 'Space') {
         e.preventDefault();
         handleKeyUp();
       }
@@ -116,16 +213,39 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      clearGapTimer();
+      cancelHoldRaf();
+      cancelCommitRaf();
       audioEngine.endKeyPress();
     };
-  }, [handleKeyDown, handleKeyUp]);
+  }, [handleDualInput, handleKeyDown, handleKeyUp, keyMode]);
+
+  const holdPct = Math.min(100, (holdElapsedMs / HOLD_BAR_MAX_MS) * 100);
+  const isDahZone = holdElapsedMs >= KEY_HOLD_THRESHOLD_MS;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4">
-      {/* Top Controls: Koch Starter Keycaps */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-col gap-3">
+      {/* Inline 1-Line Instruction Strip */}
+      <div className="hw-well flex flex-wrap items-center justify-between gap-2 px-3 py-2 font-mono text-[11px] text-[#F5F5F5]">
+        <span>
+          HOLD &lt; 180ms = <strong className="text-[#F5F5F5]">DIT (·)</strong>{' '}
+          | HOLD ≥ 180ms = <strong className="text-[#FF5500]">DAH (—)</strong> |
+          PAUSE 600ms = SUBMIT LETTER
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            void audioEngine.unlockAudio();
+            audioEngine.playTone({ frequency: 600, durationMs: 140 });
+          }}
+          className="hw-keycap-secondary px-2.5 py-1 text-[10px]"
+        >
+          [ PING 600Hz ]
+        </button>
+      </div>
+
+      {/* Mode Toggle & Koch Starter Keycaps */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           {KOCH_SEQUENCE.slice(0, 8).map((ch) => (
             <button
               key={ch}
@@ -135,7 +255,7 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
                 setSelectedChar(ch);
                 playMorseSequence(MORSE_TABLE[ch]);
               }}
-              className={`rounded-[2px] border px-2.5 py-1.5 font-mono text-xs font-bold transition active:translate-y-[1px] ${
+              className={`rounded-[2px] border px-2 py-1 font-mono text-[11px] font-bold transition active:translate-y-[1px] ${
                 selectedChar === ch
                   ? 'border-[#FF5500] bg-[#FF5500] text-black'
                   : 'border-[#262626] bg-[#0B0B0B] text-[#F5F5F5] hover:border-[#FF5500]'
@@ -153,34 +273,42 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
               void audioEngine.unlockAudio();
-              audioEngine.playTone({ frequency: 600, durationMs: DIT_MS });
+              setKeyMode('single');
             }}
-            className="hw-keycap-secondary px-2.5 py-1 text-[11px]"
+            className={
+              keyMode === 'single'
+                ? 'hw-keycap-primary px-2.5 py-1 text-[10px]'
+                : 'hw-keycap-secondary px-2.5 py-1 text-[10px]'
+            }
           >
-            DIT 60MS
+            SINGLE KEY
           </button>
           <button
             type="button"
             onClick={() => {
               void audioEngine.unlockAudio();
-              audioEngine.playTone({ frequency: 600, durationMs: DAH_MS });
+              setKeyMode('dual');
             }}
-            className="hw-keycap-secondary px-2.5 py-1 text-[11px]"
+            className={
+              keyMode === 'dual'
+                ? 'hw-keycap-primary px-2.5 py-1 text-[10px]'
+                : 'hw-keycap-secondary px-2.5 py-1 text-[10px]'
+            }
           >
-            DAH 180MS
+            DUAL KEY
           </button>
         </div>
       </div>
 
-      {/* Center Stage: Live Dit/Dah Waveform Bar + Telegraph Key */}
-      <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
+      {/* Center Stage: Waveform + Hold/Commit Telemetry + Key */}
+      <div className="grid gap-3 md:grid-cols-[1.25fr_1fr]">
         {/* Live Dit/Dah Waveform Strip */}
-        <div className="hw-well flex flex-col justify-between p-4">
+        <div className="hw-well flex flex-col justify-between p-3.5">
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#888888]">
             <span>WAVEFORM // 600HZ SIDETONE</span>
             <span className={isKeyHeld ? 'text-[#FF5500]' : 'text-[#888888]'}>
@@ -188,10 +316,12 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
             </span>
           </div>
 
-          <div className="my-4 flex h-16 items-center gap-1.5 overflow-hidden border border-[#262626] bg-[#141414] px-3">
+          <div className="my-3 flex h-14 items-center gap-1.5 overflow-hidden border border-[#262626] bg-[#141414] px-3">
             {pulses.length === 0 && !isKeyHeld ? (
-              <span className="font-mono text-xs text-[#888888]">
-                HOLD KEY OR SPACEBAR TO GENERATE DIT/DAH PULSES...
+              <span className="font-mono text-[11px] text-[#888888]">
+                {keyMode === 'single'
+                  ? 'HOLD SPACEBAR OR TELEGRAPH KEY...'
+                  : 'PRESS . / - KEYS OR DIT / DAH BUTTONS...'}
               </span>
             ) : (
               <>
@@ -199,19 +329,43 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
                   <div
                     key={p.id}
                     title={`${p.symbol} (${p.durationMs}ms)`}
-                    className={`h-8 shrink-0 bg-[#FF5500] ${
-                      p.symbol === '-' ? 'w-9' : 'w-3'
+                    className={`h-7 shrink-0 bg-[#FF5500] ${
+                      p.symbol === '-' ? 'w-8' : 'w-2.5'
                     }`}
                   />
                 ))}
                 {isKeyHeld && (
-                  <div className="h-10 w-6 shrink-0 animate-pulse bg-[#F5F5F5]" />
+                  <div
+                    className={`h-9 w-5 shrink-0 ${
+                      isDahZone ? 'bg-[#FF5500]' : 'bg-[#F5F5F5]'
+                    }`}
+                  />
                 )}
               </>
             )}
           </div>
 
-          <div className="flex items-center justify-between font-mono text-xs">
+          {/* Shrinking 600ms Letter Commit Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between font-mono text-[10px] text-[#888888]">
+              <span>LETTER COMMIT (600MS)</span>
+              <button
+                type="button"
+                onClick={handleClear}
+                className="text-[#888888] hover:text-[#FF5500]"
+              >
+                [ CLEAR ]
+              </button>
+            </div>
+            <div className="h-[3px] w-full bg-[#262626]">
+              <div
+                className="h-full bg-[#FF5500]"
+                style={{ width: `${commitProgressPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between font-mono text-xs">
             <div>
               <span className="text-[#888888]">BUFFER </span>
               <span className="font-bold tracking-[0.25em] text-[#FF5500]">
@@ -220,66 +374,101 @@ export function MorseBriefing({ onStartDrill }: SkillBriefingProps) {
             </div>
             <div>
               <span className="text-[#888888]">DECODED </span>
-              <span className="font-bold tracking-widest text-[#F5F5F5]">
+              <span
+                data-testid="morse-decoded-stream"
+                className="font-bold tracking-widest text-[#F5F5F5]"
+              >
                 {decodedStream || '---'}
               </span>
             </div>
-            {(decodedStream || pulses.length > 0) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPulses([]);
-                  setLivePattern('');
-                  setDecodedStream('');
-                }}
-                className="text-[11px] uppercase text-[#888888] hover:text-[#FF5500]"
-              >
-                [CLR]
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Physical Straight Key Pad */}
-        <div className="flex flex-col justify-between gap-3">
-          <button
-            type="button"
-            onPointerDown={handleKeyDown}
-            onPointerUp={handleKeyUp}
-            onPointerCancel={handleKeyUp}
-            onPointerLeave={handleKeyUp}
-            className={`flex flex-1 min-h-[128px] select-none flex-col items-center justify-center rounded-[2px] border font-mono transition ${
-              isKeyHeld
-                ? 'translate-y-[2px] border-[#FF5500] bg-[#FF5500] text-black'
-                : 'border-[#262626] border-b-2 border-b-[#333333] bg-[#0B0B0B] text-[#F5F5F5] hover:border-[#FF5500]'
-            }`}
-          >
-            <Radio className="h-5 w-5" />
-            <span className="mt-2 text-xs font-bold uppercase tracking-wider">
-              TELEGRAPH KEY
-            </span>
-            <span
-              className={`mt-1 text-[10px] uppercase ${
-                isKeyHeld ? 'text-black/80' : 'text-[#888888]'
+        {/* Right Column: Hold Duration Bar + Telegraph Key / Dual Keys */}
+        <div className="flex flex-col justify-between gap-2.5">
+          {/* Real-time Hold Duration Bar with 180ms Threshold Marker */}
+          <div className="hw-well p-2.5">
+            <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums">
+              <span className="text-[#888888]">
+                HOLD DURATION:{' '}
+                <strong className={isDahZone ? 'text-[#FF5500]' : 'text-[#F5F5F5]'}>
+                  {holdElapsedMs}ms
+                </strong>
+              </span>
+              <span className={isDahZone ? 'text-[#FF5500]' : 'text-[#888888]'}>
+                {isKeyHeld ? (isDahZone ? 'DAH (—)' : 'DIT (·)') : '180ms THRESHOLD'}
+              </span>
+            </div>
+            <div className="relative h-3 w-full border border-[#262626] bg-[#141414]">
+              <div
+                className={`h-full transition-none ${
+                  isDahZone ? 'bg-[#FF5500]' : 'bg-[#F5F5F5]'
+                }`}
+                style={{ width: `${holdPct}%` }}
+              />
+              {/* 180ms threshold marker at 50% (180 / 360) */}
+              <div
+                className="absolute top-0 bottom-0 w-[2px] bg-[#FF5500]"
+                style={{ left: '50%' }}
+                title="180ms DIT/DAH threshold"
+              />
+            </div>
+          </div>
+
+          {keyMode === 'single' ? (
+            <button
+              type="button"
+              onPointerDown={handleKeyDown}
+              onPointerUp={handleKeyUp}
+              onPointerCancel={handleKeyUp}
+              onPointerLeave={handleKeyUp}
+              className={`flex min-h-[104px] flex-1 select-none flex-col items-center justify-center rounded-[2px] border font-mono transition ${
+                isKeyHeld
+                  ? 'translate-y-[1px] border-[#FF5500] bg-[#FF5500] text-black'
+                  : 'border-[#262626] border-b-2 border-b-[#333333] bg-[#0B0B0B] text-[#F5F5F5] hover:border-[#FF5500]'
               }`}
             >
-              TAP &lt;165MS = DIT · HOLD = DAH
-            </span>
-          </button>
+              <Radio className="h-5 w-5" />
+              <span className="mt-1.5 text-xs font-bold uppercase tracking-wider">
+                TELEGRAPH KEY
+              </span>
+              <span
+                className={`mt-0.5 text-[10px] uppercase ${
+                  isKeyHeld ? 'text-black/80' : 'text-[#888888]'
+                }`}
+              >
+                SPACEBAR OR HOLD TOUCH PAD
+              </span>
+            </button>
+          ) : (
+            <div className="grid flex-1 grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleDualInput('.')}
+                className="hw-keycap-secondary flex min-h-[104px] flex-col items-center justify-center text-xs"
+              >
+                <span className="text-xl font-bold text-[#F5F5F5]">·</span>
+                <span className="mt-1">DIT [.]</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDualInput('-')}
+                className="hw-keycap-secondary flex min-h-[104px] flex-col items-center justify-center text-xs"
+              >
+                <span className="text-xl font-bold text-[#FF5500]">—</span>
+                <span className="mt-1">DAH [-]</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={onStartDrill}
-            className="hw-keycap-primary py-2.5 text-xs"
+            className="hw-keycap-primary py-2 text-xs"
           >
             [ LAUNCH 60S DRILL ]
           </button>
         </div>
-      </div>
-
-      {/* 1-Line Field Manual Cheat Strip */}
-      <div className="border-t border-[#262626] pt-2.5 font-mono text-[11px] text-[#888888]">
-        KOCH ORDER: K M R S U A P T L O · DIT = 1 UNIT (60MS) · DAH = 3 UNITS (180MS) · 90% ACCURACY ADVANCES LEVEL
       </div>
     </div>
   );
@@ -414,16 +603,14 @@ export function MorseDrill({
 
       setInputPattern((prev) => {
         const next = prev + symbol;
-        const expected = MORSE_TABLE[targetChar];
-
         autoSubmitTimerRef.current = window.setTimeout(() => {
           submitKeyPattern(next);
-        }, next.length >= expected.length ? 420 : 850);
+        }, LETTER_COMMIT_PAUSE_MS);
 
         return next;
       });
     },
-    [isPaused, submitKeyPattern, targetChar]
+    [isPaused, submitKeyPattern]
   );
 
   const handleTelegraphDown = useCallback(() => {
@@ -478,6 +665,7 @@ export function MorseDrill({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isPaused) return;
+      void audioEngine.unlockAudio();
       if (mode === 'key') {
         if (e.code === 'Space' && !e.repeat) {
           e.preventDefault();
@@ -621,7 +809,7 @@ export function MorseDrill({
                 isKeyPressed ? 'text-black/80' : 'text-[#888888]'
               }`}
             >
-              &lt;165MS DIT · HOLD DAH
+              &lt;180MS DIT · ≥180MS DAH
             </span>
           </button>
 
@@ -629,6 +817,7 @@ export function MorseDrill({
             <button
               type="button"
               onClick={() => {
+                void audioEngine.unlockAudio();
                 audioEngine.playTone({ frequency: 600, durationMs: DIT_MS });
                 appendSymbol('.');
               }}
@@ -639,6 +828,7 @@ export function MorseDrill({
             <button
               type="button"
               onClick={() => {
+                void audioEngine.unlockAudio();
                 audioEngine.playTone({ frequency: 600, durationMs: DAH_MS });
                 appendSymbol('-');
               }}

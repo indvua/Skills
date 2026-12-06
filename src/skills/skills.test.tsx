@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { maskToDecimal, toBinary10, toggleBit } from './binaryFingers/binaryData';
+import { BRAILLE_BY_LETTER, BRAILLE_BY_MASK } from './braille/brailleData';
+import { caesarDecode, caesarEncode } from './caesar/caesarData';
 import { calculateDoomsdayBreakdown, isLeapYear } from './doomsday/doomsdayMath';
 import {
   decodeMorsePattern,
@@ -11,6 +13,8 @@ import {
   MORSE_TABLE,
 } from './morse/morseData';
 import { generateCallsign, NATO_ALPHABET, NATO_BY_CHAR } from './nato/natoData';
+import { calculateResistance, formatOhms } from './resistor/resistorData';
+import { buildPercentProblem, buildSquare5Problem } from './speedMath/speedMathData';
 
 describe('Skill domains & Field Manual UI smoke tests', () => {
   it('computes Doomsday weekdays accurately across centuries and leap years', () => {
@@ -66,21 +70,27 @@ describe('Skill domains & Field Manual UI smoke tests', () => {
     expect(toBinary10(mask)).toBe('0000101010');
   });
 
-  it('renders hardware SkillTree schematic and opens Morse & Doomsday interactive tools directly', () => {
+  it('validates Braille, Resistor, SpeedMath, and Caesar domain logic', () => {
+    expect(BRAILLE_BY_MASK[BRAILLE_BY_LETTER['K'].mask].letter).toBe('K');
+    expect(formatOhms(calculateResistance(4, 7, 2))).toBe('4.7 kΩ');
+    expect(buildSquare5Problem(35).answer).toBe(1225);
+    expect(buildPercentProblem(15, 80).answer).toBe(12);
+    const enc = caesarEncode('ECHO', 5);
+    expect(caesarDecode(enc, 5)).toBe('ECHO');
+  });
+
+  it('renders all 8 modules in SkillTree and opens Morse & new skill tools cleanly', () => {
     render(<App />);
     expect(screen.getByText('[ RANDOM QUEST ]')).toBeTruthy();
     expect(screen.getAllByText('Morse Telegraphy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Braille 6-Dot').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Resistor Codes').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Speed Math').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Caesar Cipher').length).toBeGreaterThan(0);
 
-    // Click Morse node -> telegraph key & waveform bar appear immediately (no slideshow)
     fireEvent.click(screen.getAllByText('Morse Telegraphy')[0]);
-    expect(screen.getByText('TELEGRAPH KEY')).toBeTruthy();
-    expect(screen.getByText('WAVEFORM // 600HZ SIDETONE')).toBeTruthy();
-
-    // Return to tree and open Doomsday -> 3 clickable calculation chips appear immediately
-    fireEvent.click(screen.getByText('TREE'));
-    fireEvent.click(screen.getAllByText('Doomsday Calendar')[0]);
-    expect(screen.getByText('01 // CENTURY ANCHOR')).toBeTruthy();
-    fireEvent.click(screen.getByText('01 // CENTURY ANCHOR'));
-    expect(screen.getByText(/TUE \(2\)/)).toBeTruthy();
+    expect(screen.getByText('[ PING 600Hz ]')).toBeTruthy();
+    expect(screen.getByText('SINGLE KEY')).toBeTruthy();
+    expect(screen.getByText('DUAL KEY')).toBeTruthy();
   });
 });

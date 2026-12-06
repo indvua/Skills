@@ -9,7 +9,7 @@ export const natoSkill: SkillModule = {
   subtitle: 'License plate & callsign rapid callout',
   branch: 'Fieldcraft',
   prerequisites: ['morse'],
-  position: { x: 28, y: 72 },
+  position: { x: 13, y: 74 },
   createInitialItems: createNatoSeedItems,
   BriefingComponent: NatoBriefing,
   DrillComponent: NatoDrill,

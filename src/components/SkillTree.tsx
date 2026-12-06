@@ -178,16 +178,16 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
       </header>
 
       {/* Main Centered Schematic Stage (fits 100dvh cleanly) */}
-      <main className="relative flex flex-1 items-center justify-center overflow-y-auto p-4">
-        <div className="hw-panel relative flex h-full max-h-[540px] w-full max-w-4xl flex-col justify-between p-4 sm:p-6">
-          <div className="flex items-center justify-between border-b border-[#262626] pb-2.5">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[#888888]">
-              NODE SCHEMATIC // FSRS-7 INDEX
+      <main className="relative flex flex-1 items-center justify-center overflow-y-auto p-3 sm:p-4">
+        <div className="hw-panel relative flex h-full max-h-[540px] w-full max-w-5xl flex-col justify-between p-3 sm:p-5">
+          <div className="flex items-center justify-between border-b border-[#262626] pb-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#888888] sm:text-[11px]">
+              NODE SCHEMATIC // FSRS-7 INDEX (8 MODULES)
             </span>
             <button
               type="button"
               onClick={handleReset}
-              className="font-mono text-[11px] uppercase tracking-wider text-[#888888] transition hover:text-[#FF5500]"
+              className="font-mono text-[10px] uppercase tracking-wider text-[#888888] transition hover:text-[#FF5500] sm:text-[11px]"
             >
               [ RESET MEMORY ]
             </button>
@@ -238,7 +238,7 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
                     left: `${skill.position.x}%`,
                     top: `${skill.position.y}%`,
                   }}
-                  className={`absolute w-[220px] -translate-x-1/2 -translate-y-1/2 rounded-[2px] border bg-[#141414] p-3 text-left transition active:translate-y-[-48%] ${
+                  className={`absolute w-[205px] -translate-x-1/2 -translate-y-1/2 rounded-[2px] border bg-[#141414] p-3 text-left transition active:translate-y-[-48%] ${
                     isHighlighted
                       ? 'border-[#FF5500] bg-[#1A120E]'
                       : 'border-[#262626] hover:border-[#FF5500]'
@@ -270,8 +270,8 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
             })}
           </div>
 
-          {/* Compact Mobile Grid (<= md) */}
-          <div className="my-auto grid grid-cols-1 gap-3 py-3 sm:grid-cols-2 md:hidden">
+          {/* Compact Mobile 2-Column Grid (fits 390x844 cleanly with zero overflow) */}
+          <div className="my-auto grid grid-cols-2 gap-2 py-2 md:hidden">
             {skills.map((skill) => {
               const stats = statsMap[skill.id];
               const isHighlighted = highlightedId === skill.id;
@@ -289,25 +289,25 @@ export function SkillTree({ skills, onSelectSkill }: SkillTreeProps) {
                     audioEngine.playClick();
                     onSelectSkill(skill);
                   }}
-                  className={`mx-auto w-[220px] rounded-[2px] border bg-[#141414] p-3 text-left transition active:translate-y-[1px] ${
+                  className={`w-full rounded-[2px] border bg-[#141414] p-2.5 text-left transition active:translate-y-[1px] ${
                     isHighlighted
                       ? 'border-[#FF5500] bg-[#1A120E]'
                       : 'border-[#262626] hover:border-[#FF5500]'
                   }`}
                 >
-                  <div className="truncate text-xs font-semibold text-[#F5F5F5]">
+                  <div className="truncate text-[11px] font-semibold text-[#F5F5F5]">
                     <span className="font-mono text-[#FF5500]">
                       [{skill.code}]
                     </span>{' '}
                     {skill.title}
                   </div>
-                  <div className="mt-2.5 h-[3px] w-full bg-[#262626]">
+                  <div className="mt-2 h-[3px] w-full bg-[#262626]">
                     <div
                       className="h-full bg-[#FF5500]"
                       style={{ width: `${masteryPct}%` }}
                     />
                   </div>
-                  <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#888888]">
+                  <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-[#888888]">
                     <span>DUE {stats.dueCount}</span>
                     <span>{masteryPct}%</span>
                   </div>
