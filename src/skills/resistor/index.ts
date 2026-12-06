@@ -8,7 +8,7 @@ export const resistorSkill: SkillModule = {
   title: 'Resistor Codes',
   subtitle: '4-band color decoder (Ω / kΩ / MΩ)',
   teaches: 'Read the colored stripes on any electronics resistor to know its exact value instantly.',
-  branch: 'Fieldcraft',
+  branch: 'Tech Craft',
   prerequisites: ['binaryFingers'],
   position: { x: 70, y: 18 },
   createInitialItems: createResistorSeedItems,

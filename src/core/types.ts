@@ -16,7 +16,11 @@ export type SkillId =
   | 'hotkeys'
   | 'subnetCidr';
 
-export type SkillBranch = 'Signals' | 'Mental Hacks' | 'Fieldcraft';
+export type SkillBranch =
+  | 'Signals'
+  | 'Mental Hacks'
+  | 'Tech Craft'
+  | 'Fieldcraft';
 
 export interface FSRSCardData {
   dueAt: string;

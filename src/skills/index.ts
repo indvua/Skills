@@ -1,6 +1,10 @@
 import type { SkillId, SkillModule } from '../core/types';
 import { binaryFingersSkill } from './binaryFingers';
 import { brailleSkill } from './braille';
+import { fieldcraftSkills } from './branchFieldcraft';
+import { mathSkills } from './branchMath';
+import { signalsSkills } from './branchSignals';
+import { techSkills } from './branchTech';
 import { caesarSkill } from './caesar';
 import { cprCadenceSkill } from './cprCadence';
 import { doomsdaySkill } from './doomsday';
@@ -27,6 +31,10 @@ export const SKILL_MODULES: SkillModule[] = [
   urlXraySkill,
   hotkeysSkill,
   unitShortcutsSkill,
+  ...signalsSkills,
+  ...mathSkills,
+  ...techSkills,
+  ...fieldcraftSkills,
 ];
 
 export const SKILL_MAP: Record<SkillId, SkillModule> = {

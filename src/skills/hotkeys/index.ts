@@ -9,7 +9,7 @@ export const hotkeysSkill: SkillModule = {
   subtitle: 'Universal browser & OS shortcut muscle memory',
   teaches:
     'Navigate browsers and text editors twice as fast without reaching for your mouse.',
-  branch: 'Fieldcraft',
+  branch: 'Tech Craft',
   prerequisites: [],
   position: { x: 62, y: 82 },
   createInitialItems: createHotkeySeedItems,

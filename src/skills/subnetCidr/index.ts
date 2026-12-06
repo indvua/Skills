@@ -9,7 +9,7 @@ export const subnetCidrSkill: SkillModule = {
   subtitle: '/24 to /30 masks, block sizes & usable hosts',
   teaches:
     'Calculate how many devices fit on a network from any /24 to /30 subnet mask.',
-  branch: 'Fieldcraft',
+  branch: 'Tech Craft',
   prerequisites: ['resistor'],
   position: { x: 90, y: 18 },
   createInitialItems: createSubnetSeedItems,

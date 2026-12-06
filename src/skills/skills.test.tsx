@@ -106,6 +106,11 @@ describe('Skill domains & Field Manual UI smoke tests', () => {
     expect(screen.getAllByText('Power Hotkeys').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Subnet CIDR').length).toBeGreaterThan(0);
 
+    fireEvent.click(screen.getByText('TECH CRAFT'));
+    expect(screen.getAllByText('Resistor Codes').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Morse Telegraphy')).toBeNull();
+
+    fireEvent.click(screen.getByText('ALL'));
     fireEvent.click(screen.getAllByText('Subnet CIDR')[0]);
     expect(screen.getByText(/TEACHES:/)).toBeTruthy();
   });
