@@ -1,4 +1,5 @@
 import type { SkillModule } from '../core/types';
+import { chartLiesSkill } from './chartLies';
 import { chmodSkill } from './chmod';
 import { cliPipesSkill } from './cliPipes';
 import { entropyHashSkill } from './entropyHash';
@@ -11,4 +12,5 @@ export const techSkills: SkillModule[] = [
   httpDnsSkill,
   cliPipesSkill,
   entropyHashSkill,
+  chartLiesSkill,
 ];

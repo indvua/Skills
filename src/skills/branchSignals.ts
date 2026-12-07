@@ -4,6 +4,7 @@ import { binaryFingersSkill } from './binaryFingers';
 import { geoCodesSkill } from './geoCodes';
 import { natoSkill } from './nato';
 import { semaphoreSkill } from './semaphore';
+import { utcClockSkill } from './utcClock';
 
 export const signalsSkills: SkillModule[] = [
   natoSkill,
@@ -11,4 +12,5 @@ export const signalsSkills: SkillModule[] = [
   semaphoreSkill,
   aslSkill,
   geoCodesSkill,
+  utcClockSkill,
 ];
